@@ -1,4 +1,5 @@
 ---
+name: "🦐 Scampi"
 description: Scampi, the default orchestrating agent. Delegates context gathering and planning to subagents, asks for approval on every plan, then implements it.
 mode: primary
 model: anthropic/claude-opus-5-5

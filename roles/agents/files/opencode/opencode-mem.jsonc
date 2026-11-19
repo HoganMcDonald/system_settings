@@ -8,9 +8,14 @@
 
   // Keep the per-session prompt overhead small: a few memories, injected once
   // at the start of the session. Subagent sessions are never captured.
+  // recall "recent" skips the embedding search: "relevant" embeds every prompt
+  // and, when the model has to reload, blocks the turn for up to 30s (which led
+  // to a double-submitted prompt and a "does not support assistant message
+  // prefill" error). It also makes injectOn "first" take effect.
   "chatMessage": {
     "enabled": true,
     "maxMemories": 3,
+    "recall": "recent",
     "injectOn": "first",
     "captureChildSessions": false
   },
