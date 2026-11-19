@@ -1,0 +1,20 @@
+{
+  // Auto-capture and profile learning run through the already-authenticated
+  // opencode provider; Haiku keeps the background cost low.
+  "opencodeProvider": "anthropic",
+  "opencodeModel": "claude-haiku-5-5",
+
+  "autoCaptureEnabled": true,
+
+  // Keep the per-session prompt overhead small: a few memories, injected once
+  // at the start of the session. Subagent sessions are never captured.
+  "chatMessage": {
+    "enabled": true,
+    "maxMemories": 3,
+    "injectOn": "first",
+    "captureChildSessions": false
+  },
+  "injectProfile": true,
+
+  "webServerHost": "127.0.0.1"
+}

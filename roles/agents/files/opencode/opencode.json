@@ -22,7 +22,8 @@
     "opencode-dynamic-context-pruning",
     "opencode-mermaid-renderer",
     "@datadog/opencode-plugin",
-    "opencode-pty"
+    "opencode-pty",
+    "opencode-mem@latest"
   ],
   "mcp": {
     "linear": {
@@ -58,7 +59,15 @@
       "model": "anthropic/claude-sonnet-5-5"
     },
     "explore": {
-      "model": "anthropic/claude-haiku-5-5"
+      "model": "anthropic/claude-haiku-5-5",
+      "permission": {
+        "memory": "deny"
+      }
+    },
+    "general": {
+      "permission": {
+        "memory": "deny"
+      }
     }
   },
   "subagent_depth": 2
