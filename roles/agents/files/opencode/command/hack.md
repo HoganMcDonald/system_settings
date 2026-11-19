@@ -1,6 +1,6 @@
 ---
 description: Plan the Linear ticket in the current branch and name its tmux session.
-agent: plan
+agent: scampi
 ---
 
 Use the `hack` and `tmux-session-naming` skills for this request. Follow the

@@ -33,7 +33,9 @@ do not inspect the branch, fetch Linear, rename tmux, or create a plan.
    The ticket ID follows the pattern: `[A-Z]+-[0-9]+` (team prefix, hyphen, number)
 
 3. **Fetch ticket details from Linear**
-   Use the Linear MCP tools to retrieve:
+   If you have no Linear tools directly (OpenCode's Scampi), launch the `linear`
+   subagent with the ticket ID and ask for a compact summary, not raw output.
+   Otherwise use the Linear MCP tools. Retrieve:
    - Title
    - Description
    - Acceptance criteria (if present)
@@ -41,6 +43,7 @@ do not inspect the branch, fetch Linear, rename tmux, or create a plan.
    - Labels/tags
    - Parent issue (if this is a sub-task)
    - Related issues
+   - Decisions or blockers from the comments
 
 4. **Rename the tmux session**
    Follow the `tmux-session-naming` skill, supplying the fetched Linear ticket
@@ -48,11 +51,18 @@ do not inspect the branch, fetch Linear, rename tmux, or create a plan.
    session, skip this step.
 
 5. **Create the implementation plan**
-   Once you have the ticket context, create an implementation plan that:
-   - Breaks down the ticket requirements into concrete tasks
-   - Identifies files that need to be created or modified
-   - Considers edge cases mentioned in the ticket
-   - Addresses acceptance criteria point by point
+   Once you have the ticket context, create an implementation plan. If a
+   `planner` subagent is available, hand it the ticket context and branch name
+   and have it produce the plan. The plan should:
+   - Break down the ticket requirements into concrete tasks
+   - Identify files that need to be created or modified
+   - Consider edge cases mentioned in the ticket
+   - Address acceptance criteria point by point
+
+6. **Ask for approval**
+   Show the plan briefly and ask for approval (with the `question` tool when
+   available: Approve / Revise / Send to detritus / Cancel). Do not start
+   implementing until the user approves.
 
 ## Error Handling
 
