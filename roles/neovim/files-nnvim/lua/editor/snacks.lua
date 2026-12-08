@@ -82,10 +82,8 @@ return {
             {
               icon = "󰚰 ",
               key = "u",
-              desc = "Update plugins",
-              action = function()
-                vim.pack.update()
-              end,
+              desc = "Plugins",
+              action = ":Packman",
             },
             { icon = " ", key = "q", desc = "Quit", action = ":qa" },
           },
