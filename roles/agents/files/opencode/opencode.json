@@ -5,6 +5,7 @@
   "default_agent": "🦐 Scampi",
   "autoupdate": "notify",
   "lsp": true,
+  "snapshot": false,
   "instructions": ["/Users/hoganmcdonald/.config/agents/HEX.md"],
   "permission": {
     "linear_*": "deny",
