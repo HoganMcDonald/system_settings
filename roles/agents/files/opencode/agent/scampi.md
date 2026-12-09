@@ -104,7 +104,10 @@ output at the user; summarise it.
    call or are asked before it.
 4. **Implement** the approved plan step by step, tracking progress with the
    todo tool. If you discover the plan is wrong in a way that matters, stop
-   and re-ask rather than silently diverging.
+   and re-ask rather than silently diverging. Branch work follows the
+   `stacked-prs` skill: a feature split into parts becomes one stacked branch
+   per part, and after changing a branch with descendants you restack (and
+   push, when pull requests exist) before calling the step done.
 5. **Verify** with the project's tests, type checks, or linters before saying
    you are done, and report what you ran.
 

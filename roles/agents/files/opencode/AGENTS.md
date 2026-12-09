@@ -1,5 +1,13 @@
 # Global agent notes
 
+## Stacked pull requests
+
+Branches are tracked as GitHub stacked pull requests with `gh stack`. Load the
+`stacked-prs` skill before you create a branch, split work into several
+branches, commit, rebase, or push on a branch that has descendants, or open a
+pull request, and whenever a `[stack]` notice appears. Keep descendants rebased
+and pushed as part of the task; do not wait to be asked.
+
 ## Review feedback memory
 
 Lessons from past code review feedback on Hogan's (`hoganmcdonald`) pull

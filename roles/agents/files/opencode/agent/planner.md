@@ -94,6 +94,9 @@ Verify: the exact commands or checks that prove it works.
 Open questions: anything the user must decide. Write "none" if none.
 ```
 
-Make steps small, concrete, and checkable. Include test changes as steps. Say
+Make steps small, concrete, and checkable. Include test changes as steps.
+When the work should ship as several pull requests, list them as stacked
+branches from bottom to top (names, what each contains, and which branch it
+stacks on); new branches usually stack on the current branch, not the trunk. Say
 plainly what you could not verify or find. Do not start implementing, and do not
 ask the user questions directly: put them under Open questions.
