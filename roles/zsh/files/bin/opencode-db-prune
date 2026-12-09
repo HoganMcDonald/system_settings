@@ -1,0 +1,338 @@
+#!/usr/bin/env bash
+#
+# opencode-db-prune - Rebuild a bloated OpenCode V1 database into a slim copy
+#
+# OpenCode V1 re-saves every message as a new `message.updated.1` event on each
+# step, each one carrying the full `summary.diffs` patches, and never prunes
+# them. This copies the database into `<db>.slim` with the exact source schema,
+# minus those redundant events and minus `summary.diffs` in `message.data`.
+# The original is never edited in place, so no full backup copy is needed.
+#
+# Usage: opencode-db-prune [--dry-run] [--swap] [DB]
+#
+#   DB         database path (default ~/.local/share/opencode/opencode.db)
+#   --dry-run  checkpoint the WAL and report what would be dropped; write nothing
+#   --swap     after a verified build, move DB (and -wal/-shm) to DB.bak and
+#              the slim copy into place. The backup is never deleted.
+#
+# Every OpenCode process must be closed first.
+
+set -euo pipefail
+
+KEEP_SLIM=1
+
+DEFAULT_DB="$HOME/.local/share/opencode/opencode.db"
+# These are full copies of rows that already live in `message` and `part`.
+DROPPED_EVENT_TYPES="'message.updated.1', 'message.part.updated.1'"
+
+usage() {
+  awk 'NR > 2 && /^#/ { sub(/^# ?/, ""); print; next } NR > 2 { exit }' "${BASH_SOURCE[0]}"
+}
+
+# Aggregates owned by a workspace or a sync consumer are replayed by the sync
+# protocol, so their events are kept whole (same rule as opencode-db-prune.py).
+# $1 is the schema prefix, e.g. "src." or "".
+protected_aggregates() {
+  echo "SELECT id FROM ${1}workspace
+    UNION SELECT aggregate_id FROM ${1}event_sequence
+    WHERE owner_id IS NOT NULL AND owner_id != ''"
+}
+
+kept_events_filter() {
+  echo "type NOT IN ($DROPPED_EVENT_TYPES) OR aggregate_id IN ($(protected_aggregates "$1"))"
+}
+
+die() {
+  echo "Error: $*" >&2
+  exit 1
+}
+
+file_size() {
+  if [ -e "$1" ]; then
+    stat -f %z "$1" 2> /dev/null || stat -c %s "$1"
+  else
+    echo 0
+  fi
+}
+
+human() {
+  awk -v b="$1" 'BEGIN {
+    split("B KB MB GB TB", u); i = 1
+    while (b >= 1024 && i < 5) { b /= 1024; i++ }
+    printf (i == 1 ? "%d %s" : "%.1f %s"), b, u[i]
+  }'
+}
+
+now() {
+  perl -MTime::HiRes=time -e 'printf "%.3f", time'
+}
+
+elapsed_since() {
+  awk -v a="$1" -v b="$(now)" 'BEGIN { printf "%.1fs", b - a }'
+}
+
+sql_ident() {
+  printf '"%s"' "${1//\"/\"\"}"
+}
+
+# Percent-encode the characters that would change the meaning of a file: URI.
+sql_uri() {
+  local path="$1"
+  path=${path//%/%25}
+  path=${path//\?/%3F}
+  path=${path//#/%23}
+  path=${path// /%20}
+  printf "'file:%s?mode=ro'" "${path//\'/\'\'}"
+}
+
+remove_slim() {
+  rm -f "$SLIM" "$SLIM-wal" "$SLIM-shm" "$SLIM-journal"
+}
+
+assert_opencode_closed() {
+  local db="$1"
+
+  if [ "${OPENCODE_DB_PRUNE_SKIP_PROCESS_CHECK:-}" != 1 ]; then
+    if pgrep -x opencode > /dev/null; then
+      die "an opencode process is running (pgrep -x opencode); close every OpenCode session first"
+    fi
+    if command -v tmux > /dev/null && tmux list-panes -a -F '#{pane_current_command}' 2> /dev/null | grep -qx opencode; then
+      die "a tmux pane is running opencode; close it first"
+    fi
+  fi
+
+  local holders
+  holders=$(lsof -t -- "$db" "$db-wal" 2> /dev/null || true)
+  [ -z "$holders" ] || die "the database is open by pid(s) $(echo "$holders" | tr '\n' ' ')"
+}
+
+src_query() {
+  sqlite3 -readonly -batch -noheader "$SRC" "$1"
+}
+
+table_names() {
+  src_query "SELECT name FROM sqlite_master
+    WHERE type = 'table' AND name NOT LIKE 'sqlite\_%' ESCAPE '\'
+    ORDER BY rowid"
+}
+
+# Select list for `message` that keeps every column and strips summary.diffs
+# from `data`. Built from the source schema so new columns are carried over.
+message_select_list() {
+  src_query "SELECT group_concat(
+      CASE WHEN name = 'data' THEN
+        'CASE WHEN json_valid(data) AND json_type(data, ''\$.summary.diffs'') IS NOT NULL
+          THEN json_remove(data, ''\$.summary.diffs'') ELSE data END'
+      ELSE '\"' || replace(name, '\"', '\"\"') || '\"' END, ', ')
+    FROM pragma_table_info('message')"
+}
+
+copy_statement() {
+  local table="$1" ident
+  ident=$(sql_ident "$table")
+
+  case "$table" in
+    event)
+      echo "INSERT INTO main.event SELECT * FROM src.event WHERE $(kept_events_filter src.);"
+      ;;
+    message)
+      echo "INSERT INTO main.message SELECT $(message_select_list) FROM src.message;"
+      ;;
+    *)
+      echo "INSERT INTO main.$ident SELECT * FROM src.$ident;"
+      ;;
+  esac
+}
+
+# Writes the whole build as one SQL script so it runs in a single connection.
+build_script() {
+  local table
+
+  echo "PRAGMA page_size = $(src_query 'PRAGMA page_size');"
+  # The slim file is deleted on any failure, so skip journaling during the build.
+  echo "PRAGMA journal_mode = OFF;"
+  echo "PRAGMA synchronous = OFF;"
+  echo "PRAGMA foreign_keys = OFF;"
+  echo "ATTACH $(sql_uri "$SRC") AS src;"
+  echo "BEGIN;"
+
+  src_query "SELECT sql || ';' FROM sqlite_master
+    WHERE type = 'table' AND name NOT LIKE 'sqlite\_%' ESCAPE '\'
+    ORDER BY rowid"
+
+  if [ -n "$(src_query "SELECT 1 FROM sqlite_master WHERE name = 'sqlite_sequence'")" ]; then
+    # sqlite_sequence cannot be created directly; an AUTOINCREMENT table makes it.
+    echo "CREATE TABLE opencode_db_prune_seq (id INTEGER PRIMARY KEY AUTOINCREMENT);"
+    echo "DROP TABLE opencode_db_prune_seq;"
+    echo "INSERT INTO main.sqlite_sequence SELECT * FROM src.sqlite_sequence;"
+  fi
+
+  while IFS= read -r table; do
+    copy_statement "$table"
+  done < <(table_names)
+
+  echo "COMMIT;"
+
+  # Indexes go in after the data so they are built once, in order.
+  src_query "SELECT sql || ';' FROM sqlite_master
+    WHERE type IN ('index', 'trigger', 'view') AND sql IS NOT NULL
+    ORDER BY CASE type WHEN 'index' THEN 0 WHEN 'view' THEN 1 ELSE 2 END, rowid"
+
+  echo "PRAGMA user_version = $(src_query 'PRAGMA user_version');"
+  echo "PRAGMA application_id = $(src_query 'PRAGMA application_id');"
+  echo "DETACH src;"
+  echo "PRAGMA journal_mode = $(src_query 'PRAGMA journal_mode');"
+}
+
+expected_event_rows() {
+  src_query "SELECT count(*) FROM event INDEXED BY event_aggregate_type_seq_idx
+    WHERE $(kept_events_filter "")"
+}
+
+report_dry_run() {
+  local started dropped total
+  started=$(now)
+  dropped=$(src_query "SELECT count(*) FROM event INDEXED BY event_aggregate_type_seq_idx
+    WHERE type IN ($DROPPED_EVENT_TYPES)")
+  total=$(src_query "SELECT count(*) FROM event INDEXED BY event_aggregate_type_seq_idx")
+  echo "event rows:            $total"
+  echo "event rows to drop:    $dropped (types $DROPPED_EVENT_TYPES, minus protected aggregates)"
+  echo "workspace rows:        $(src_query 'SELECT count(*) FROM workspace')"
+  echo "owned aggregates:      $(src_query "SELECT count(*) FROM event_sequence WHERE owner_id IS NOT NULL AND owner_id != ''")"
+  echo "counted in $(elapsed_since "$started") (index-only)"
+}
+
+verify() {
+  local integrity fk table src_count slim_count expected started status=0
+
+  echo "Verifying $SLIM"
+  started=$(now)
+  integrity=$(sqlite3 -batch -noheader "$SLIM" 'PRAGMA integrity_check')
+  if [ "$integrity" != ok ]; then
+    echo "integrity_check failed:" >&2
+    echo "$integrity" | head -20 >&2
+    return 1
+  fi
+  echo "  integrity_check: ok ($(elapsed_since "$started"))"
+
+  # The prune only drops child rows (events) and rewrites message.data, never a
+  # key, so any violation here was already present in the source.
+  fk=$(sqlite3 -batch -noheader "$SLIM" \
+    'SELECT "table", count(*) FROM pragma_foreign_key_check GROUP BY "table"')
+  if [ -n "$fk" ]; then
+    echo "  foreign_key_check: violations carried over from the source:"
+    echo "$fk" | sed 's/^/    /'
+  else
+    echo "  foreign_key_check: ok"
+  fi
+
+  echo "  row counts (source -> slim):"
+  while IFS= read -r table; do
+    started=$(now)
+    if [ "$table" = event ]; then
+      src_count=$(expected_event_rows)
+    else
+      src_count=$(src_query "SELECT count(*) FROM $(sql_ident "$table")")
+    fi
+    slim_count=$(sqlite3 -batch -noheader "$SLIM" "SELECT count(*) FROM $(sql_ident "$table")")
+    expected=""
+    [ "$table" = event ] && expected=" (kept events)"
+    if [ "$src_count" = "$slim_count" ]; then
+      printf '    ok    %-24s %s%s [%s]\n' "$table" "$slim_count" "$expected" "$(elapsed_since "$started")"
+    else
+      printf '    FAIL  %-24s %s -> %s%s\n' "$table" "$src_count" "$slim_count" "$expected"
+      status=1
+    fi
+  done < <(table_names)
+
+  return "$status"
+}
+
+swap_into_place() {
+  local suffix
+
+  assert_opencode_closed "$SRC"
+  for suffix in "" -wal -shm; do
+    [ ! -e "$SRC.bak$suffix" ] || die "$SRC.bak$suffix already exists; move or delete the old backup first"
+  done
+
+  for suffix in "" -wal -shm; do
+    [ ! -e "$SRC$suffix" ] || mv "$SRC$suffix" "$SRC.bak$suffix"
+  done
+  mv "$SLIM" "$SRC"
+
+  echo "Swapped. The original is at $SRC.bak."
+  echo "Start OpenCode and open a few old sessions, then delete the backup:"
+  echo "  rm $SRC.bak $SRC.bak-wal $SRC.bak-shm"
+}
+
+main() {
+  local dry_run=0 swap=0 db="" started before_size after_size checkpoint
+
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --dry-run) dry_run=1 ;;
+      --swap) swap=1 ;;
+      -h | --help)
+        usage
+        return 0
+        ;;
+      -*) die "unknown option $1 (see --help)" ;;
+      *)
+        [ -z "$db" ] || die "only one database path is accepted"
+        db="$1"
+        ;;
+    esac
+    shift
+  done
+  [ "$dry_run" = 0 ] || [ "$swap" = 0 ] || die "--dry-run and --swap cannot be combined"
+
+  command -v sqlite3 > /dev/null || die "sqlite3 is not installed"
+
+  SRC="${db:-$DEFAULT_DB}"
+  [ -f "$SRC" ] || die "no database at $SRC"
+  SRC=$(cd "$(dirname "$SRC")" && pwd -P)/$(basename "$SRC")
+  SLIM="$SRC.slim"
+
+  assert_opencode_closed "$SRC"
+
+  # Fold committed WAL frames into the main file so the read-only copy sees them.
+  checkpoint=$(sqlite3 -batch -noheader "$SRC" 'PRAGMA wal_checkpoint(TRUNCATE)')
+  case "$checkpoint" in
+    0\|* | "") ;;
+    *) die "WAL checkpoint was blocked ($checkpoint); is something holding the database open?" ;;
+  esac
+
+  before_size=$(($(file_size "$SRC") + $(file_size "$SRC-wal")))
+  echo "Source: $SRC ($(human "$before_size"))"
+  echo "Free disk: $(df -h "$(dirname "$SRC")" | awk 'NR == 2 { print $4 }')"
+
+  if [ "$dry_run" = 1 ]; then
+    report_dry_run
+    return 0
+  fi
+
+  remove_slim
+  KEEP_SLIM=0
+  trap '[ "$KEEP_SLIM" = 1 ] || remove_slim' EXIT
+
+  echo "Building $SLIM"
+  started=$(now)
+  build_script | sqlite3 -batch -bail "$SLIM" > /dev/null
+  echo "  built in $(elapsed_since "$started")"
+
+  verify || die "verification failed; the slim copy was removed and the original is untouched"
+  KEEP_SLIM=1
+
+  after_size=$(file_size "$SLIM")
+  echo "Before: $(human "$before_size")"
+  echo "After:  $(human "$after_size")"
+
+  if [ "$swap" = 1 ]; then
+    swap_into_place
+  else
+    echo "Original untouched. Rerun with --swap to put the slim copy in place."
+  fi
+}
+
+main "$@"

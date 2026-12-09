@@ -158,7 +158,8 @@ This is a macOS system setup repository containing an Ansible playbook for autom
 ### zsh
 - `bin/hack` creates the branch and worktree first, then registers it with `gh stack init`/`add` so the current checkout never moves; it refuses to run from the middle of a stack. `bin/unhack` hands branch cleanup to `git cleanup`
 - `bin/review` manages PR review worktrees and tmux sessions; `review start <ref>...|--next N` launches detached agent reviews with run state in `<git-common-dir>/review-runs/`; `review clear --stop` (or the `review_cleanup` tool) tears them all down
-- Tests: `roles/zsh/tests/test_review.sh`
+- `bin/opencode-db-prune [--dry-run] [--swap] [DB]` rebuilds a bloated OpenCode V1 `opencode.db` into `opencode.db.slim` with the exact source schema, minus `message.updated.1`/`message.part.updated.1` events (events of workspace- or owner-held aggregates are kept) and minus `summary.diffs` in `message.data`; it never edits the original, refuses to run while OpenCode is open, and `--swap` keeps the original as `opencode.db.bak`
+- Tests: `roles/zsh/tests/test_review.sh`, `roles/zsh/tests/test_opencode_db_prune.sh` (synthetic DB from `tests/fixtures/opencode-v1-schema.sql`)
 
 ## Notes
 - Requires vault password file at `~/.vault_pass.txt`
