@@ -16,7 +16,7 @@ These rules come from 99 PRs Hogan published in `hex-inc/hex` from March 9 throu
 3. Describe the fix in terms of behavior and important implementation boundaries.
 4. Include validation that was actually performed. Never imply an unrun check passed.
 5. Preserve existing screenshots, Loom links, rollout warnings, and generated branch-stack blocks unless asked to remove them.
-6. Remove placeholder template prompts and unchecked boilerplate only when they add no information. Generated Git Town stack blocks are not authored prose and stay at the end.
+6. Remove placeholder template prompts and unchecked boilerplate only when they add no information. The generated gh stack footer ("Stack created with GitHub Stacks CLI") is not authored prose and stays at the end.
 7. When editing an existing PR, update its body with `gh pr edit` and verify the result.
 
 ## Voice

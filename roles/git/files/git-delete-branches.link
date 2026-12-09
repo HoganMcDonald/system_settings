@@ -8,13 +8,14 @@ usage() {
   cat <<'USAGE'
 Usage: git cleanup [--dry-run|-n] [--no-sync]
 
-Removes local branches whose remote pull request or upstream branch has been
-merged. Before deleting merged branches, any unmerged child branch is reparented
-to the nearest surviving ancestor with git-town, then its stack is synced.
+Syncs every local gh stack with `gh stack sync --prune`, which rebases the
+remaining branches past merged PRs and deletes the merged ones. Then removes
+local branches outside any stack whose pull request or upstream branch has
+been merged.
 
 Options:
   -n, --dry-run   Print actions without changing branches
-      --no-sync   Reparent/delete only; skip git town sync --stack
+      --no-sync   Skip gh stack sync; only delete merged non-stack branches
   -h, --help      Show this help
 USAGE
 }
@@ -56,33 +57,33 @@ for arg in "$@"; do
   esac
 done
 
-command -v git-town >/dev/null 2>&1 || die "git-town is not installed"
 git rev-parse --git-dir >/dev/null 2>&1 || die "not inside a git repository"
+command -v jq >/dev/null 2>&1 || die "jq is not installed"
+if $sync_stacks; then
+  gh extension list 2>/dev/null | grep -q 'github/gh-stack' \
+    || die "gh-stack is not installed (gh extension install github/gh-stack)"
+fi
 
 if ! $dry_run && [[ -n "$(git status --porcelain)" ]]; then
   die "worktree has uncommitted changes; commit, stash, or reset them before cleanup"
 fi
 
-main_branch=$(git config --get git-town.main-branch 2>/dev/null || echo "main")
-remote=$(git config --get git-town.development-remote 2>/dev/null || echo "origin")
+export GH_STACK_NO_UPDATE_NOTIFIER=1
+
+remote=origin
+main_branch=$(git symbolic-ref --quiet --short "refs/remotes/$remote/HEAD" 2>/dev/null || true)
+main_branch=${main_branch#"$remote"/}
+main_branch=${main_branch:-main}
 current_branch=$(git branch --show-current)
 [[ -n "$current_branch" ]] || die "detached HEAD is not supported"
+stack_file="$(git rev-parse --git-common-dir)/gh-stack"
 
-if git remote get-url "$remote" >/dev/null 2>&1; then
-  run git fetch --prune "$remote"
-else
-  die "remote '$remote' does not exist"
-fi
+git remote get-url "$remote" >/dev/null 2>&1 || die "remote '$remote' does not exist"
+run git fetch --prune "$remote"
 
 remote_main="$remote/$main_branch"
-if ! git show-ref --verify --quiet "refs/remotes/$remote/$main_branch"; then
-  die "remote main branch '$remote_main' does not exist"
-fi
-
-local_branches=()
-while IFS= read -r branch; do
-  local_branches+=("$branch")
-done < <(git for-each-ref --format='%(refname:short)' refs/heads)
+git show-ref --verify --quiet "refs/remotes/$remote/$main_branch" \
+  || die "remote main branch '$remote_main' does not exist"
 
 contains_branch() {
   local needle="$1"
@@ -96,19 +97,90 @@ contains_branch() {
   return 1
 }
 
-is_perennial() {
-  local branch="$1"
-  local perennial
+# Prints "<branch> <worktree path>" for every checked-out branch.
+worktree_branches() {
+  local line wt_path=""
 
-  [[ "$branch" == "$main_branch" ]] && return 0
-  [[ "$branch" == "master" || "$branch" == "develop" ]] && return 0
+  while IFS= read -r line; do
+    case "$line" in
+      "worktree "*) wt_path="${line#worktree }" ;;
+      "branch refs/heads/"*) printf '%s %s\n' "${line#branch refs/heads/}" "$wt_path" ;;
+    esac
+  done < <(git worktree list --porcelain)
+}
 
-  while IFS= read -r perennial; do
-    [[ -z "$perennial" ]] && continue
-    [[ "$branch" == "$perennial" ]] && return 0
-  done < <(git config --get-all git-town.perennial-branches 2>/dev/null || true)
+worktree_for_branch() {
+  local target="$1"
+  local branch path
+
+  while read -r branch path; do
+    [[ "$branch" == "$target" ]] && { printf '%s\n' "$path"; return 0; }
+  done < <(worktree_branches)
 
   return 1
+}
+
+stack_branches() {
+  [[ -f "$stack_file" ]] || return 0
+  jq -r '.stacks[].branches[].branch' "$stack_file"
+}
+
+# --- Stacks ------------------------------------------------------------------
+
+# gh stack sync only acts on the stack of the current checkout, so each stack
+# is synced from a worktree that already holds one of its branches, or from
+# this worktree after switching to the stack's top branch.
+sync_stack() {
+  local stack_index="$1"
+  local branches=() branch wt_path top
+
+  while IFS= read -r branch; do
+    branches+=("$branch")
+  done < <(jq -r ".stacks[$stack_index].branches[].branch" "$stack_file")
+  [[ ${#branches[@]} -gt 0 ]] || return 0
+  top="${branches[${#branches[@]} - 1]}"
+
+  for branch in "${branches[@]}"; do
+    if wt_path=$(worktree_for_branch "$branch"); then
+      log "Syncing stack ${branches[*]} in $wt_path"
+      if $dry_run; then
+        log "[dry-run] (cd $wt_path && gh stack sync --prune)"
+      else
+        (cd "$wt_path" && gh stack sync --prune)
+      fi
+      return 0
+    fi
+  done
+
+  log "Syncing stack ${branches[*]} from $top"
+  if $dry_run; then
+    log "[dry-run] git switch $top && gh stack sync --prune"
+  elif git show-ref --verify --quiet "refs/heads/$top"; then
+    git switch --quiet "$top"
+    gh stack sync --prune
+  fi
+}
+
+if $sync_stacks && [[ -f "$stack_file" ]]; then
+  stack_count=$(jq '.stacks | length' "$stack_file")
+  for ((i = 0; i < stack_count; i++)); do
+    sync_stack "$i"
+  done
+
+  if ! $dry_run; then
+    if git show-ref --verify --quiet "refs/heads/$current_branch"; then
+      git switch --quiet "$current_branch"
+    else
+      git switch --quiet "$main_branch"
+    fi
+  fi
+fi
+
+# --- Branches outside stacks -------------------------------------------------
+
+is_protected() {
+  local branch="$1"
+  [[ "$branch" == "$main_branch" || "$branch" == "master" || "$branch" == "develop" ]]
 }
 
 merged_pr_tip() {
@@ -151,8 +223,6 @@ branch_is_merged_remotely() {
   local pr_tip
   local upstream
 
-  is_perennial "$branch" && return 1
-
   if pr_tip=$(merged_pr_tip "$branch"); then
     branch_and_remote_are_covered_by "$branch" "$pr_tip"
     return
@@ -163,123 +233,53 @@ branch_is_merged_remotely() {
   branch_and_remote_are_covered_by "$branch" "$upstream"
 }
 
+stacked=()
+while IFS= read -r branch; do
+  stacked+=("$branch")
+done < <(stack_branches)
+
+this_worktree=$(git rev-parse --show-toplevel)
 merged_branches=()
 
-for branch in "${local_branches[@]}"; do
-  if branch_is_merged_remotely "$branch"; then
-    merged_branches+=("$branch")
+while IFS= read -r branch; do
+  is_protected "$branch" && continue
+  contains_branch "$branch" "${stacked[@]:-}" && continue
+  branch_is_merged_remotely "$branch" || continue
+
+  if wt_path=$(worktree_for_branch "$branch") && [[ "$wt_path" != "$this_worktree" ]]; then
+    log "Skipping $branch: checked out in $wt_path"
+    continue
   fi
-done
+  merged_branches+=("$branch")
+done < <(git for-each-ref --format='%(refname:short)' refs/heads)
 
 if [[ ${#merged_branches[@]} -eq 0 ]]; then
-  log "No merged local branches found."
+  log "No merged branches outside stacks."
+  log "Done."
   exit 0
 fi
 
-log "Merged local branches:"
+log "Merged branches outside stacks:"
 for branch in "${merged_branches[@]}"; do
   log "  $branch"
 done
 
 backup_timestamp=$(date +%Y%m%d-%H%M%S)
 if $dry_run; then
-  log "[dry-run] Would back up local and remote branch tips before cleanup"
+  log "[dry-run] Would back up the tips of the branches above"
 else
-  log "Backing up local and remote branch tips..."
-  for branch in "${local_branches[@]}"; do
-    local_tip=$(git rev-parse "$branch")
-    git update-ref "refs/backup/git-cleanup/$backup_timestamp/local/$branch" "$local_tip"
-
-    remote_ref="refs/remotes/$remote/$branch"
-    if git show-ref --verify --quiet "$remote_ref"; then
-      remote_tip=$(git rev-parse "$remote_ref")
-      git update-ref "refs/backup/git-cleanup/$backup_timestamp/remote/$branch" "$remote_tip"
-    fi
+  for branch in "${merged_branches[@]}"; do
+    git update-ref "refs/backup/git-cleanup/$backup_timestamp/local/$branch" "$(git rev-parse "$branch")"
   done
 fi
 
-parent_of() {
-  local branch="$1"
-  git config --get "git-town-branch.$branch.parent" 2>/dev/null || true
-}
-
-nearest_surviving_parent() {
-  local parent="$1"
-  local next_parent
-
-  while [[ -n "$parent" ]] && contains_branch "$parent" "${merged_branches[@]}"; do
-    next_parent=$(parent_of "$parent")
-    if [[ -z "$next_parent" ]]; then
-      parent="$main_branch"
-    else
-      parent="$next_parent"
-    fi
-  done
-
-  echo "$parent"
-}
-
-declare -a reparented_branches=()
-
-for branch in "${local_branches[@]}"; do
-  ! contains_branch "$branch" "${merged_branches[@]}" || continue
-
-  parent=$(parent_of "$branch")
-  [[ -n "$parent" ]] || continue
-  contains_branch "$parent" "${merged_branches[@]}" || continue
-
-  new_parent=$(nearest_surviving_parent "$parent")
-  [[ -n "$new_parent" ]] || new_parent="$main_branch"
-  [[ "$new_parent" != "$parent" ]] || continue
-
-  log "Reparenting $branch: $parent -> $new_parent"
-  if $dry_run; then
-    log "[dry-run] git switch $branch"
-    log "[dry-run] git town set-parent $new_parent"
-  else
-    git switch "$branch"
-    git town set-parent "$new_parent"
-  fi
-  reparented_branches+=("$branch")
-done
-
-if contains_branch "$current_branch" "${merged_branches[@]}"; then
+if contains_branch "$(git branch --show-current)" "${merged_branches[@]}"; then
   run git switch "$main_branch"
-else
-  run git switch "$current_branch"
 fi
 
-for branch in "${local_branches[@]}"; do
-  contains_branch "$branch" "${merged_branches[@]}" || continue
-
+for branch in "${merged_branches[@]}"; do
   log "Deleting local branch $branch"
   run git branch -D "$branch"
-  if ! $dry_run; then
-    git config --remove-section "git-town-branch.$branch" >/dev/null 2>&1 || true
-  fi
 done
-
-if $sync_stacks && [[ ${#reparented_branches[@]} -gt 0 ]]; then
-  synced=()
-  for branch in "${reparented_branches[@]}"; do
-    ! contains_branch "$branch" "${synced[@]}" || continue
-    synced+=("$branch")
-
-    log "Syncing stack from $branch"
-    if $dry_run; then
-      log "[dry-run] git switch $branch"
-      log "[dry-run] git town sync --stack"
-    else
-      git switch "$branch"
-      git town sync --stack
-    fi
-  done
-elif [[ ${#reparented_branches[@]} -gt 0 ]]; then
-  log "Skipping git town sync --stack because --no-sync was provided."
-fi
-
-if contains_branch "$current_branch" "${local_branches[@]}" && ! contains_branch "$current_branch" "${merged_branches[@]}"; then
-  run git switch "$current_branch"
-fi
 
 log "Done."

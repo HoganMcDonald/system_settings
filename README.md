@@ -103,13 +103,13 @@ Typical loop: edit a role, commit, `dotfiles sync` to push, then on any machine 
 
 ### `hack` / `rehack` / `unhack` / `hacks` — stacked worktree sessions
 
-Built around git-town stacked branches, git worktrees, and tmux. Worktrees live under `<repo>/.worktrees/<adjective-animal>/`.
+Built around GitHub stacked pull requests (`gh stack`), git worktrees, and tmux. Worktrees live under `<repo>/.worktrees/<adjective-animal>/`.
 
 ```sh
-hack feat/add-auth     # git-town append → worktree → tmux session (nvim/opencode/zsh)
+hack feat/add-auth     # branch → worktree → gh stack init/add → tmux session (nvim/opencode/zsh)
 hacks                  # list active hack worktrees and their session state
 rehack                 # recreate tmux sessions for orphaned worktrees (post-reboot)
-unhack feat/add-auth   # tear down session + worktree, delegate branch cleanup to `git merged`
+unhack feat/add-auth   # tear down session + worktree, delegate branch cleanup to `git cleanup`
 ```
 
 The plan agent renames the tmux session to `<repo>/<type>(<summary>)`, grouping

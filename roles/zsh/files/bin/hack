@@ -18,8 +18,12 @@ Options:
   -h, --help        Display this help message and exit
   -cs, --codespace  Use a GitHub codespace instead of a local worktree
 
-Default mode creates a stacked branch (via git-town append), a worktree, and a
-tmux session with three windows: nvim, opencode, and zsh.
+Default mode creates a branch stacked on the current one (tracked by gh stack),
+a worktree, and a tmux session with three windows: nvim, opencode, and zsh.
+
+Run it from the trunk, from the top branch of a stack, or from a branch that
+is not in a stack yet (it becomes the stack's bottom). Stacks are linear, so
+running it from the middle of a stack fails.
 
 With --codespace, creates (or reuses) a codespace for the branch and builds a
 tmux session whose windows SSH into the codespace: nvim, opencode, and a shell
@@ -80,8 +84,18 @@ if ! git rev-parse --is-inside-work-tree &>/dev/null; then
   exit 1
 fi
 
-if ! command -v git-town &>/dev/null; then
-  echo "Error: git-town is not installed (brew install git-town)"
+if ! command -v gh &>/dev/null; then
+  echo "Error: gh is not installed (brew install gh)"
+  exit 1
+fi
+
+if ! gh extension list 2>/dev/null | grep -q 'github/gh-stack'; then
+  echo "Error: gh-stack is not installed (gh extension install github/gh-stack)"
+  exit 1
+fi
+
+if ! command -v jq &>/dev/null; then
+  echo "Error: jq is not installed (brew install jq)"
   exit 1
 fi
 
@@ -90,10 +104,52 @@ if ! command -v tmux &>/dev/null; then
   exit 1
 fi
 
-if [ "$USE_CODESPACE" -eq 1 ] && ! command -v gh &>/dev/null; then
-  echo "Error: gh is not installed (brew install gh)"
-  exit 1
-fi
+export GH_STACK_NO_UPDATE_NOTIFIER=1
+
+# --- Stack helpers -----------------------------------------------------------
+
+trunk_branch() {
+  local head
+  head=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || true)
+  head="${head#origin/}"
+  echo "${head:-main}"
+}
+
+# Fails before any branch exists when the new branch cannot go on top of $1.
+check_stackable() {
+  local current="$1"
+  local stack_json top
+
+  [ -n "$current" ] || {
+    echo "Error: detached HEAD; check out a branch first"
+    exit 1
+  }
+  [ "$current" != "$(trunk_branch)" ] || return 0
+
+  stack_json=$(gh stack view --json 2>/dev/null) || return 0
+  top=$(jq -r '.branches[-1].name' <<<"$stack_json")
+  if [ "$top" != "$current" ]; then
+    echo "Error: '$current' is not the top of its stack (top is '$top')"
+    echo "Stacks are linear; run hack from '$top' instead"
+    exit 1
+  fi
+}
+
+# Adopts an existing branch into the stack on top of $1. gh stack checks out
+# the adopted branch unless another worktree already has it, so callers that
+# have no worktree yet must switch back afterwards.
+stack_branch() {
+  local current="$1"
+  local branch="$2"
+
+  if [ "$current" = "$(trunk_branch)" ]; then
+    gh stack init --base "$current" "$branch"
+  elif gh stack view --json &>/dev/null; then
+    gh stack add "$branch"
+  else
+    gh stack init --base "$(trunk_branch)" "$current" "$branch"
+  fi
+}
 
 # --- Codespace path ---------------------------------------------------------
 
@@ -110,9 +166,11 @@ if [ "$USE_CODESPACE" -eq 1 ]; then
   if git show-ref --verify --quiet "refs/heads/$BRANCH"; then
     echo "Branch '$BRANCH' already exists, reusing."
   else
-    git town append "$BRANCH"
-    git push -u origin "$BRANCH"
+    check_stackable "$CURRENT"
+    git branch "$BRANCH" "$CURRENT"
+    stack_branch "$CURRENT" "$BRANCH"
     git checkout "$CURRENT"
+    git push -u origin "$BRANCH"
   fi
 
   # Find existing codespace on this branch
@@ -233,12 +291,14 @@ allow_direnv() {
 # --- Branch ------------------------------------------------------------------
 
 CURRENT=$(git branch --show-current)
+NEW_BRANCH=0
 
 if git show-ref --verify --quiet "refs/heads/$BRANCH"; then
   echo "Branch '$BRANCH' already exists, reusing."
 else
-  git town append "$BRANCH"
-  git checkout "$CURRENT"
+  check_stackable "$CURRENT"
+  git branch "$BRANCH" "$CURRENT"
+  NEW_BRANCH=1
 fi
 
 # --- Worktree ----------------------------------------------------------------
@@ -294,6 +354,11 @@ else
 
   WORKTREE_PATH="$REPO_ROOT/.worktrees/$WORKTREE_NAME"
 
+fi
+
+# Registered after the worktree exists so gh stack leaves this checkout alone.
+if [ "$NEW_BRANCH" -eq 1 ]; then
+  stack_branch "$CURRENT" "$BRANCH"
 fi
 
 # --- Tmux session ------------------------------------------------------------

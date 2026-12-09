@@ -29,8 +29,8 @@ Options:
   -h, --help         Display this help message and exit
 
 Tears down the tmux session and worktree associated with a branch, then
-delegates to `git merged` for branch cleanup (rebase children onto main,
-delete the merged branch).
+delegates to `git cleanup` for branch cleanup (`gh stack sync --prune` rebases
+the rest of each stack and deletes merged branches).
 
 Run this after a branch has been squash-merged on GitHub.
 
@@ -307,19 +307,19 @@ teardown_branch() {
     fi
   fi
 
-  # --- Branch cleanup via git merged ----------------------------------------
+  # --- Branch cleanup via git cleanup ---------------------------------------
   echo ""
   if $DRY_RUN; then
-    echo "[dry-run] Would prompt to run: git merged $BRANCH"
-    echo "Running: git merged --dry-run $BRANCH"
-    git merged --dry-run "$BRANCH" || true
+    echo "[dry-run] Would prompt to run: git cleanup"
+    echo "Running: git cleanup --dry-run"
+    git cleanup --dry-run || true
   else
     local answer
-    read -rp "Run 'git merged $BRANCH'? (cleans up branch and rebases children) [Y/n] " answer </dev/tty
+    read -rp "Run 'git cleanup'? (syncs stacks, deletes merged branches) [Y/n] " answer </dev/tty
     answer="${answer:-Y}"
     if [[ "$answer" =~ ^[Yy]$ ]]; then
-      echo "Running: git merged $BRANCH"
-      git merged "$BRANCH" || true
+      echo "Running: git cleanup"
+      git cleanup || true
     else
       echo "Skipping branch cleanup. Branch '$BRANCH' kept."
     fi

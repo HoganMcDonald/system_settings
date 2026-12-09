@@ -88,7 +88,10 @@ This is a macOS system setup repository containing an Ansible playbook for autom
 - 
 
 ### git
-- 
+- Stacked branches use GitHub stacked PRs via the `github/gh-stack` gh extension (Git Town was removed). Stack metadata lives in `$(git rev-parse --git-common-dir)/gh-stack` (JSON, shared by all worktrees); stacks are linear, and a branch's parent is the entry below it in `gh stack view --json`
+- gitconfig aliases `append`/`up`/`down`/`top`/`bottom`/`br`/`stack`/`propose`/`restack`/`sync`/`merged` wrap `gh stack` (`merged` = `gh stack sync --prune`)
+- `git cleanup` (`git-delete-branches.link`) runs `gh stack sync --prune` for every local stack from a worktree that owns one of its branches, then deletes merged branches outside any stack
+- Set `GH_STACK_NO_UPDATE_NOTIFIER=1` in scripts; non-interactive `gh stack sync` exits 0 on divergence, so check its output
 
 ### homebrew
 - 
@@ -150,6 +153,7 @@ This is a macOS system setup repository containing an Ansible playbook for autom
 - Default keybindings: Ctrl+g+n (new tab), Ctrl+g+d/v (split panes), Ctrl+g+hjkl (navigation)
 
 ### zsh
+- `bin/hack` creates the branch and worktree first, then registers it with `gh stack init`/`add` so the current checkout never moves; it refuses to run from the middle of a stack. `bin/unhack` hands branch cleanup to `git cleanup`
 - `bin/review` manages PR review worktrees and tmux sessions; `review start <ref>...|--next N` launches detached agent reviews with run state in `<git-common-dir>/review-runs/`; `review clear --stop` (or the `review_cleanup` tool) tears them all down
 - Tests: `roles/zsh/tests/test_review.sh`
 
