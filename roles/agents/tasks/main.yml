@@ -73,9 +73,16 @@
   command: brew trust --tap anomalyco/tap
   changed_when: false
 
-- name: Install opencode
+# opencode-v2 conflicts with the V1 formula (both install an opencode binary),
+# so V1 has to be removed first.
+- name: Remove opencode V1
   homebrew:
     name: anomalyco/tap/opencode
+    state: absent
+
+- name: Install opencode V2
+  homebrew:
+    name: anomalyco/tap/opencode-v2
     state: present
 
 - name: Create opencode config dir
@@ -83,6 +90,8 @@
     path: "{{ opencode_config_dir }}"
     state: directory
 
+# OpenCode V2 imports tui.json into cli.json once on first start and then owns
+# cli.json, so only the V1 file is linked.
 - name: Symlink opencode tui config
   file:
     src: "{{ dotfiles_home }}/roles/agents/files/opencode/tui.json"
