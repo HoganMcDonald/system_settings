@@ -38,19 +38,6 @@ describe("footer", () => {
     )
     expect(core.formatFooter([])).toBe("")
   })
-
-  test("appends a footer when missing", () => {
-    const out = core.appendFooter("Done.", receipts)!
-    expect(out.endsWith("- Test cancellation during concurrent refresh operations")).toBe(true)
-    expect(out.startsWith("Done.\n\n💡 feedback captured")).toBe(true)
-  })
-
-  test("leaves a complete footer alone and fills a partial one", () => {
-    const complete = `Done.\n\n${core.formatFooter(receipts)}`
-    expect(core.appendFooter(complete, receipts)).toBeNull()
-    const partial = "Done.\n\n💡 feedback captured\n- Preserve authorization checks before returning cached results."
-    expect(core.appendFooter(partial, receipts)).toBe(`${partial}\n- Test cancellation during concurrent refresh operations`)
-  })
 })
 
 describe("findings", () => {
@@ -91,11 +78,5 @@ describe("count footer", () => {
   test("shows only the number of unique items", () => {
     expect(core.formatFooter(receipts, "count")).toBe("💡 feedback captured\n- 2 feedback items captured")
     expect(core.formatFooter([receipts[0]], "count")).toBe("💡 feedback captured\n- 1 feedback item captured")
-  })
-
-  test("replaces a listed footer with the count", () => {
-    const text = "Captured lessons.\n\n💡 feedback captured\n- One\n- Two"
-    expect(core.appendFooter(text, receipts, "count")).toBe("Captured lessons.\n\n💡 feedback captured\n- 2 feedback items captured")
-    expect(core.appendFooter(core.appendFooter(text, receipts, "count")!, receipts, "count")).toBeNull()
   })
 })

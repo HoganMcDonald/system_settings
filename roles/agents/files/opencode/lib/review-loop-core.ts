@@ -68,35 +68,6 @@ export function formatFooter(receipts: ReceiptLike[], mode: FooterMode = "list")
   return `${FOOTER_TITLE}\n${items.map((r) => `- ${r.notice}`).join("\n")}`
 }
 
-// Receipts whose notice does not already appear after the footer title.
-export function missingFromFooter(text: string, receipts: ReceiptLike[]): ReceiptLike[] {
-  const idx = text.lastIndexOf(FOOTER_TITLE)
-  if (idx < 0) return receipts
-  const tail = text.slice(idx).toLowerCase()
-  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, "").trim()
-  return receipts.filter((r) => !norm(tail).includes(norm(r.notice)))
-}
-
-// Append a footer to an assistant message, or a supplement when the model
-// wrote the footer but left some captured items out.
-export function appendFooter(text: string, receipts: ReceiptLike[], mode: FooterMode = "list"): string | null {
-  if (mode === "count") {
-    const items = unique(receipts)
-    if (!items.length) return null
-    const idx = text.lastIndexOf(FOOTER_TITLE)
-    // Replace whatever footer the model wrote with the authoritative count.
-    const body = (idx < 0 ? text : text.slice(0, idx)).trimEnd()
-    const next = `${body}\n\n${formatFooter(items, "count")}`
-    return next === text ? null : next
-  }
-  const missing = missingFromFooter(text, receipts)
-  if (!missing.length) return null
-  if (text.includes(FOOTER_TITLE)) {
-    return `${text.trimEnd()}\n${missing.map((r) => `- ${r.notice}`).join("\n")}`
-  }
-  return `${text.trimEnd()}\n\n${formatFooter(missing)}`
-}
-
 export type Finding = { severity: string; title: string; location?: string; status?: string; thread_url?: string }
 
 export const SEVERITIES = ["blocker", "major", "minor", "nit", "question"] as const

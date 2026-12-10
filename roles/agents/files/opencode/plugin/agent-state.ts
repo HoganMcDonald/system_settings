@@ -1,42 +1,59 @@
-import type { Plugin } from "@opencode-ai/plugin"
+// agent-state - mirror OpenCode session state into the tmux status line.
+
+import type { Plugin } from "@opencode/plugin"
+
+type State = "idle" | "working" | "waiting" | "end"
 
 const stateScript = `${process.env.HOME}/.config/zsh/bin/opencode-session-state`
 
-export default (async () => {
-  const update = async (status: "idle" | "working" | "waiting" | "end") => {
-    if (!process.env.TMUX) return
-
-    const child = Bun.spawn([stateScript, status], {
-      stdout: "ignore",
-      stderr: "ignore",
-    })
-    await child.exited
+export function stateFor(event: { type: string; data?: any }): State | undefined {
+  switch (event.type) {
+    case "session.status":
+      return event.data?.status?.type === "idle" ? "idle" : "working"
+    case "session.created":
+    case "session.idle":
+      return "idle"
+    case "permission.asked":
+    case "form.created":
+      return "waiting"
+    case "permission.replied":
+    case "form.replied":
+    case "form.cancelled":
+      return "working"
+    case "session.deleted":
+      return "end"
   }
+}
 
-  return {
-    event: async ({ event }) => {
-      const eventType = event.type as string
+async function update(state: State) {
+  if (!process.env.TMUX) return
+  const child = Bun.spawn([stateScript, state], { stdout: "ignore", stderr: "ignore" })
+  await child.exited
+}
 
-      if (event.type === "session.status") {
-        await update(event.properties.status.type === "idle" ? "idle" : "working")
-      } else if (event.type === "session.created") {
-        await update("idle")
-      } else if (event.type === "session.idle") {
-        await update("idle")
-      } else if (event.type === "permission.updated") {
-        await update("waiting")
-      } else if (event.type === "permission.replied") {
-        await update("working")
-      } else if (eventType === "question.asked") {
-        await update("waiting")
-      } else if (
-        eventType === "question.replied" ||
-        eventType === "question.rejected"
-      ) {
-        await update("working")
-      } else if (event.type === "session.deleted") {
-        await update("end")
+export default {
+  id: "agent-state",
+  setup(ctx) {
+    const abort = new AbortController()
+    void (async () => {
+      const types = [
+        "session.status",
+        "session.created",
+        "session.idle",
+        "session.deleted",
+        "permission.asked",
+        "permission.replied",
+        "form.created",
+        "form.replied",
+        "form.cancelled",
+      ] as const
+      for await (const event of ctx.event.subscribe({ types, signal: abort.signal })) {
+        const state = stateFor(event as { type: string; data?: unknown })
+        if (state) await update(state)
       }
-    },
-  }
-}) satisfies Plugin
+    })().catch((error) => {
+      if (!abort.signal.aborted) console.error("[agent-state]", error)
+    })
+    return () => abort.abort()
+  },
+} satisfies Plugin.Plugin

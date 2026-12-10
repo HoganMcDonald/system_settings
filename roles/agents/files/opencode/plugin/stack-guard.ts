@@ -1,6 +1,6 @@
 // stack-guard - keep GitHub stacked pull requests (gh stack) in sync.
 //
-// After a bash call that runs git, append a `[stack]` notice to the tool
+// After a shell call that runs git, append a `[stack]` notice to the tool
 // output when the stack needs attention:
 // - history changed on a branch with descendants: restack (and push when the
 //   stack has pull requests)
@@ -11,10 +11,11 @@
 // stays quiet for subagents, outside GitHub repositories, and when the gh-stack
 // extension is not installed. Detection logic lives in lib/stack-guard-core.ts.
 
-import type { Plugin } from "@opencode-ai/plugin"
+import type { Plugin } from "@opencode/plugin"
 import { existsSync, readFileSync } from "node:fs"
 import { isAbsolute, join, resolve } from "node:path"
 import * as core from "../lib/stack-guard-core.ts"
+import { appendText } from "../lib/tool-content.ts"
 
 const EXTENSION_DIR = `${process.env.HOME}/.local/share/gh/extensions/gh-stack`
 
@@ -44,52 +45,63 @@ function trunkOf(dir: string): string {
   return head?.replace(/^origin\//, "") || "main"
 }
 
-export default (async ({ directory }) => {
-  const parents = new Map<string, string | null>()
-  // Branch checked out before each bash call, keyed by callID then directory.
-  const before = new Map<string, Map<string, string>>()
+type ShellInput = { command?: string; workdir?: string }
 
-  const opDir = (workdir: string, op: core.GitOp) => (op.dir ? resolve(workdir, op.dir) : workdir)
+export default {
+  id: "stack-guard",
+  async setup(ctx) {
+    // Per session: whether it is a subagent, and the directory it runs in.
+    const sessions = new Map<string, { subagent: boolean; directory: string }>()
+    // Branch checked out before each shell call, keyed by call ID then directory.
+    const before = new Map<string, Map<string, string>>()
 
-  return {
-    event: async ({ event }) => {
-      const e = event as any
-      if (e.type === "session.created" || e.type === "session.updated") {
-        const info = e.properties?.info
-        if (info?.id) parents.set(info.id, info.parentID ?? null)
+    const sessionInfo = async (sessionID: string) => {
+      const cached = sessions.get(sessionID)
+      if (cached) return cached
+      try {
+        const info = await ctx.session.get({ sessionID: sessionID as any })
+        const entry = { subagent: info.parentID !== undefined, directory: info.location.directory }
+        sessions.set(sessionID, entry)
+        return entry
+      } catch {
+        return { subagent: false, directory: ctx.location.directory }
       }
-    },
+    }
 
-    "tool.execute.before": async (input, output) => {
-      if (input.tool !== "bash" || !existsSync(EXTENSION_DIR)) return
-      const command: string = output.args?.command ?? ""
+    const opDir = (workdir: string, op: core.GitOp) => (op.dir ? resolve(workdir, op.dir) : workdir)
+
+    const beforeHook = await ctx.tool.hook("execute.before", async (e) => {
+      if (e.tool !== "shell" || !existsSync(EXTENSION_DIR)) return
+      const input = (e.input ?? {}) as ShellInput
+      const command = input.command ?? ""
       if (!command.includes("git")) return
       const ops = core.parseGitOps(command)
       if (!ops.some((op) => op.kind === "branch-create")) return
-      const workdir = output.args?.workdir || directory
+      const workdir = input.workdir || (await sessionInfo(e.sessionID)).directory
       const branches = new Map<string, string>()
       for (const op of ops) {
         const dir = opDir(workdir, op)
         const cur = git(dir, "branch", "--show-current")
         if (cur) branches.set(dir, cur)
       }
-      before.set(input.callID, branches)
-    },
+      before.set(e.id, branches)
+    })
 
-    "tool.execute.after": async (input, output) => {
-      if (input.tool !== "bash") return
-      const prior = before.get(input.callID)
-      before.delete(input.callID)
-      if (!existsSync(EXTENSION_DIR)) return
-      if ((parents.get(input.sessionID) ?? null) !== null) return
+    const afterHook = await ctx.tool.hook("execute.after", async (e) => {
+      if (e.tool !== "shell") return
+      const prior = before.get(e.id)
+      before.delete(e.id)
+      if (e.status !== "completed" || !existsSync(EXTENSION_DIR)) return
 
-      const args = (input as any).args ?? {}
-      const command: string = args.command ?? ""
+      const input = (e.input ?? {}) as ShellInput
+      const command = input.command ?? ""
       if (!command.includes("git")) return
       const ops = core.parseGitOps(command)
       if (!ops.length) return
+      const session = await sessionInfo(e.sessionID)
+      if (session.subagent) return
 
-      const workdir = args.workdir || directory
+      const workdir = input.workdir || session.directory
       const notices = new Set<string>()
       // Branch each directory is on at this point in the command line.
       const current = new Map(prior ?? [])
@@ -121,7 +133,11 @@ export default (async ({ directory }) => {
         notices.add(core.branchNotice(branch, from, fromView, fromView?.trunk ?? trunkOf(dir)))
       }
 
-      if (notices.size) output.output = `${output.output ?? ""}\n\n${[...notices].join("\n")}`
-    },
-  }
-}) satisfies Plugin
+      if (notices.size) e.result = { ...e.result, content: appendText(e.result.content as any, [...notices].join("\n")) as any }
+    })
+
+    return async () => {
+      await Promise.all([beforeHook.dispose(), afterHook.dispose()])
+    }
+  },
+} satisfies Plugin.Plugin
