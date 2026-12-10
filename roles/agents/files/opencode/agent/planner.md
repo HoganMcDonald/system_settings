@@ -6,7 +6,6 @@ variant: high
 color: "#82aaff"
 permission:
   "*": deny
-  invalid: allow
   read:
     "*": allow
     "*.env": deny
@@ -14,8 +13,6 @@ permission:
     "*.env.example": allow
   glob: allow
   grep: allow
-  list: allow
-  lsp: allow
   todowrite: allow
   skill: allow
   webfetch: allow

@@ -6,17 +6,16 @@
 
   "autoCaptureEnabled": true,
 
-  // Keep the per-session prompt overhead small: a few memories, injected once
-  // at the start of the session. Subagent sessions are never captured.
-  // recall "recent" skips the embedding search: "relevant" embeds every prompt
-  // and, when the model has to reload, blocks the turn for up to 30s (which led
-  // to a double-submitted prompt and a "does not support assistant message
-  // prefill" error). It also makes injectOn "first" take effect.
+  // 3.x removed recall "recent", so every prompt is embedded. Under 2.x the
+  // embedding model reloading mid-turn blocked prompts for up to 30s; keeping
+  // it loaded for the process lifetime trades memory for no reload stalls.
+  "embeddingIdleTimeoutMs": 0,
+
+  // Subagent sessions are never captured.
   "chatMessage": {
     "enabled": true,
     "maxMemories": 3,
-    "recall": "recent",
-    "injectOn": "first",
+    "recall": "relevant",
     "captureChildSessions": false
   },
   "injectProfile": true,

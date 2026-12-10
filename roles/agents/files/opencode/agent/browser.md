@@ -6,7 +6,6 @@ color: "#2ead33"
 steps: 30
 permission:
   "*": deny
-  invalid: allow
   "playwright_*": allow
   read:
     "*": allow

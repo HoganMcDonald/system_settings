@@ -6,7 +6,6 @@ color: "#5e6ad2"
 steps: 15
 permission:
   "*": deny
-  invalid: allow
   "linear_*": ask
   "linear_get_*": allow
   "linear_list_*": allow

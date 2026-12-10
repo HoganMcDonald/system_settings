@@ -3,10 +3,11 @@
   "model": "anthropic/claude-sonnet-5-5",
   "small_model": "anthropic/claude-haiku-5-5",
   "default_agent": "🦐 Scampi",
-  "autoupdate": "notify",
-  "lsp": true,
-  "snapshot": false,
-  "instructions": ["/Users/hoganmcdonald/.config/agents/HEX.md"],
+  "update": "notify",
+  "snapshots": false,
+  "instructions": [
+    "/Users/hoganmcdonald/.config/agents/HEX.md"
+  ],
   "permission": {
     "linear_*": "deny",
     "notion_*": "deny",
@@ -18,13 +19,9 @@
       "/Users/hoganmcdonald/.config/agents/**": "allow"
     }
   },
-  "plugin": [
-    "opencode-vibeguard",
-    "opencode-dynamic-context-pruning",
-    "opencode-mermaid-renderer",
+  "plugins": [
     "@datadog/opencode-plugin",
-    "opencode-pty",
-    "opencode-mem@latest"
+    "opencode-mem@3"
   ],
   "mcp": {
     "linear": {
@@ -39,7 +36,10 @@
     },
     "playwright": {
       "type": "local",
-      "command": ["npx", "@playwright/mcp@latest"]
+      "command": [
+        "npx",
+        "@playwright/mcp@latest"
+      ]
     },
     "detritus": {
       "type": "local",
@@ -71,5 +71,8 @@
       }
     }
   },
-  "subagent_depth": 2
+  "experimental": {
+    "subagent_depth": 2,
+    "todo": true
+  }
 }

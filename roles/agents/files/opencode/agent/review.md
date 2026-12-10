@@ -6,7 +6,6 @@ variant: medium
 color: "#c792ea"
 permission:
   "*": deny
-  invalid: allow
   read:
     "*": allow
     "*.env": deny
@@ -14,10 +13,7 @@ permission:
     "*.env.example": allow
   glob: allow
   grep: allow
-  list: allow
-  lsp: allow
   todowrite: allow
-  todoread: allow
   question: allow
   skill: allow
   webfetch: allow

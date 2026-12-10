@@ -6,7 +6,6 @@ color: "#a0a0a0"
 steps: 20
 permission:
   "*": deny
-  invalid: allow
   "notion_*": ask
   notion_notion-fetch: allow
   notion_notion-search: allow
