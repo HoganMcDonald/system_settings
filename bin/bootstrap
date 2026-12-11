@@ -9,30 +9,45 @@ if [ -z "$tags" ]; then
   tags="all"
 fi
 
-# Ensure Homebrew is installed and in PATH
-if [ -f /opt/homebrew/bin/brew ]; then
-  # Apple Silicon Mac
-  eval "$(/opt/homebrew/bin/brew shellenv)"
-elif [ -f /usr/local/bin/brew ]; then
-  # Intel Mac
-  eval "$(/usr/local/bin/brew shellenv)"
-else
-  # Install Homebrew if not present
-  echo "Homebrew not found. Installing Homebrew..."
-  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-
-  # Add to PATH for current session
+if [ "$(uname -s)" = "Darwin" ]; then
+  # Ensure Homebrew is installed and in PATH
   if [ -f /opt/homebrew/bin/brew ]; then
+    # Apple Silicon Mac
     eval "$(/opt/homebrew/bin/brew shellenv)"
   elif [ -f /usr/local/bin/brew ]; then
+    # Intel Mac
     eval "$(/usr/local/bin/brew shellenv)"
-  fi
-fi
+  else
+    # Install Homebrew if not present
+    echo "Homebrew not found. Installing Homebrew..."
+    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 
-# Install Ansible if not already installed
-if ! [ -x "$(command -v ansible)" ]; then
-  echo "Ansible not found. Installing via Homebrew..."
-  brew install ansible
+    # Add to PATH for current session
+    if [ -f /opt/homebrew/bin/brew ]; then
+      eval "$(/opt/homebrew/bin/brew shellenv)"
+    elif [ -f /usr/local/bin/brew ]; then
+      eval "$(/usr/local/bin/brew shellenv)"
+    fi
+  fi
+
+  # Install Ansible if not already installed
+  if ! [ -x "$(command -v ansible)" ]; then
+    echo "Ansible not found. Installing via Homebrew..."
+    brew install ansible
+  fi
+else
+  # Linux / WSL: Ansible from pipx; Homebrew, Nix and devbox are installed by
+  # the playbook itself (roles homebrew, devbox).
+  if ! [ -x "$(command -v ansible-playbook)" ] && ! [ -x "$HOME/.local/bin/ansible-playbook" ]; then
+    echo "Ansible not found. Installing via pipx..."
+    sudo apt-get update
+    sudo apt-get install -y pipx git jq python3-apt
+    pipx install --include-deps ansible
+  fi
+
+  # Tools installed during the run must be found by later tasks without a
+  # new login shell (devbox globals, linuxbrew, the repo's own scripts).
+  export PATH="$HOME/.local/bin:$HOME/.nix-profile/bin:$HOME/.local/share/devbox/global/default/.devbox/nix/profile/default/bin:/home/linuxbrew/.linuxbrew/bin:/home/linuxbrew/.linuxbrew/sbin:$HOME/.config/zsh/bin:$HOME/.cargo/bin:$PATH"
 fi
 
 # Check for the existence of the vault password file
@@ -54,6 +69,14 @@ fi
 
 # Run the ansible playbook with the vault password file
 ansible-playbook -i $HOME/system/hosts $HOME/system/dotfiles.yml --vault-password-file $vault_pass_file --ask-become-pass --tags $tags
+
+# On WSL, finish with the Windows-side setup (apps, keyboard remapper, window
+# manager, gaming tweaks). It runs elevated, so Windows shows a UAC prompt.
+if grep -qi microsoft /proc/sys/kernel/osrelease 2>/dev/null; then
+  case "$tags" in
+    all|windows) "$HOME/system/bin/windows-setup" ;;
+  esac
+fi
 
 # Notify when bootstrap is complete
 if command -v terminal-notifier 1>/dev/null 2>&1; then

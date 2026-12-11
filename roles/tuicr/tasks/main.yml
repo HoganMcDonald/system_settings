@@ -3,11 +3,15 @@
   homebrew_tap:
     name: agavra/tap
     state: present
+  # Third-party tap: may have no Linux build. Warn and carry on there.
+  ignore_errors: "{{ is_linux }}"
 
 - name: Install tui-cr
   homebrew:
     name: agavra/tap/tuicr
     state: present
+  # Third-party tap: may have no Linux build. Warn and carry on there.
+  ignore_errors: "{{ is_linux }}"
 
 - name: Record role in lockfile
   command: "{{ playbook_dir }}/bin/lock-role {{ ansible_role_name }}"

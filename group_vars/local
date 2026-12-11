@@ -6,3 +6,9 @@ target_user_id: hoganmcdonald
 full_name: Hogan McDonald
 git_user: hoganmcdonald
 git_email: hogan.developer@gmail.com
+
+# Platform flags. Roles use these instead of reading facts directly, so a
+# platform can be simulated in tests (-e is_macos=true ...).
+is_macos: "{{ ansible_facts['system'] == 'Darwin' }}"
+is_linux: "{{ ansible_facts['system'] == 'Linux' }}"
+is_wsl: "{{ ansible_facts['system'] == 'Linux' and 'microsoft' in (ansible_facts['kernel'] | lower) }}"

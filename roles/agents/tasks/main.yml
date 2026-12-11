@@ -5,6 +5,14 @@
 - name: Install Claude Code CLI
   homebrew_cask:
     name: claude-code
+  when: is_macos
+
+# The cask is macOS-only; Linux uses the native installer (~/.local/bin/claude).
+- name: Install Claude Code CLI (Linux)
+  shell: curl -fsSL https://claude.ai/install.sh | bash
+  args:
+    creates: "{{ ansible_facts.env.HOME }}/.local/bin/claude"
+  when: is_linux
 
 - name: Install codex via devbox global
   command: devbox global add codex@latest
@@ -68,10 +76,14 @@
   homebrew_tap:
     name: anomalyco/tap
     state: present
+  # Third-party tap: may have no Linux build. Warn and carry on there.
+  ignore_errors: "{{ is_linux }}"
 
 - name: Trust opencode tap
   command: brew trust --tap anomalyco/tap
   changed_when: false
+  # Third-party tap: may have no Linux build. Warn and carry on there.
+  ignore_errors: "{{ is_linux }}"
 
 # opencode-v2 conflicts with the V1 formula (both install an opencode binary),
 # so V1 has to be removed first.
@@ -79,11 +91,15 @@
   homebrew:
     name: anomalyco/tap/opencode
     state: absent
+  # Third-party tap: may have no Linux build. Warn and carry on there.
+  ignore_errors: "{{ is_linux }}"
 
 - name: Install opencode V2
   homebrew:
     name: anomalyco/tap/opencode-v2
     state: present
+  # Third-party tap: may have no Linux build. Warn and carry on there.
+  ignore_errors: "{{ is_linux }}"
 
 - name: Create opencode config dir
   file:

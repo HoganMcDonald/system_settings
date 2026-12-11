@@ -1,0 +1,18 @@
+linux_base_packages:
+  - build-essential
+  - procps
+  - curl
+  - file
+  - git
+  - jq
+  - zsh
+  - unzip
+  - xz-utils
+  - ca-certificates
+  - locales
+  # macOS ships sqlite3; zsh bin/opencode-db-prune needs it.
+  - sqlite3
+
+# WSL-only helpers: wslu provides wslview (open files/URLs in Windows).
+linux_base_wsl_packages:
+  - wslu

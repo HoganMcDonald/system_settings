@@ -1,0 +1,176 @@
+{%- macro key(name) -%}{{ glazewm_key_names[name] | default(name) }}{%- endmacro -%}
+{%- macro hyper(name) -%}{{ glazewm_hyper }}+{{ key(name) }}{%- endmacro -%}
+# {{ ansible_managed }}
+# Source: roles/windows_wm/templates/glazewm.yaml.j2 and group_vars/all/keymap.yml.
+# Change those in the repo and run `bin/bootstrap windows_wm`, then Hyper+F5.
+#
+# Hyper = Caps Lock held = {{ glazewm_hyper }} (kanata). Same keys as AeroSpace on the Mac.
+
+general:
+  # Zebar is the status bar (stands in for SketchyBar); its default widget
+  # shows GlazeWM workspaces and the active binding mode.
+  startup_commands: ['shell-exec zebar']
+  shutdown_commands: ['shell-exec taskkill /IM zebar.exe /F']
+  config_reload_commands: []
+  focus_follows_cursor: false
+  toggle_workspace_on_refocus: false
+  cursor_jump:
+    # Like AeroSpace's move-mouse monitor-lazy-center.
+    enabled: true
+    trigger: 'monitor_focus'
+  hide_method: 'cloak'
+  show_all_in_taskbar: false
+
+gaps:
+  scale_with_dpi: true
+  inner_gap: '20px'
+  outer_gap:
+    top: '{{ glazewm_bar_gap }}'
+    right: '20px'
+    bottom: '20px'
+    left: '20px'
+
+# Same border colours as JankyBorders on the Mac.
+window_effects:
+  focused_window:
+    border:
+      enabled: true
+      color: '#e1e3e4'
+  other_windows:
+    border:
+      enabled: true
+      color: '#494d64'
+
+window_behavior:
+  initial_state: 'tiling'
+  state_defaults:
+    floating:
+      centered: true
+      shown_on_top: false
+    fullscreen:
+      maximized: false
+      shown_on_top: false
+
+workspaces:
+{% for ws in keymap.workspaces %}
+  - name: '{{ ws }}'
+{% endfor %}
+
+window_rules:
+  # Games: never managed (no tiling, borders or moves).
+  - commands: ['ignore']
+    match:
+      - window_process: { equals: 'zebar' }
+{% for process in glazewm_ignore_processes %}
+      - window_process: { equals: '{{ process }}' }
+{% endfor %}
+{% for class in glazewm_ignore_classes %}
+      - window_class: { equals: '{{ class }}' }
+{% endfor %}
+
+  # Launchers and tools: floating.
+  - commands: ['set-floating --centered']
+    match:
+{% for process in glazewm_float_processes %}
+      - window_process: { equals: '{{ process }}' }
+{% endfor %}
+
+binding_modes:
+  - name: 'move'
+    keybindings:
+      - commands: ['move --direction left']
+        bindings: ['{{ key(keymap.focus.left) }}']
+      - commands: ['move --direction down']
+        bindings: ['{{ key(keymap.focus.down) }}']
+      - commands: ['move --direction up']
+        bindings: ['{{ key(keymap.focus.up) }}']
+      - commands: ['move --direction right']
+        bindings: ['{{ key(keymap.focus.right) }}']
+      - commands: ['wm-disable-binding-mode --name move']
+        bindings: ['escape']
+
+  - name: 'resize'
+    keybindings:
+      - commands: ['resize --width -3%']
+        bindings: ['{{ key(keymap.focus.left) }}']
+      - commands: ['resize --height -3%']
+        bindings: ['{{ key(keymap.focus.down) }}']
+      - commands: ['resize --height +3%']
+        bindings: ['{{ key(keymap.focus.up) }}']
+      - commands: ['resize --width +3%']
+        bindings: ['{{ key(keymap.focus.right) }}']
+      - commands: ['wm-disable-binding-mode --name resize']
+        bindings: ['escape']
+
+  # AeroSpace's join-with has no GlazeWM equivalent. The closest thing is
+  # flipping the split direction, so the next window opens beside or below.
+  - name: 'join'
+    keybindings:
+      - commands: ['toggle-tiling-direction', 'wm-disable-binding-mode --name join']
+        bindings: ['{{ key(keymap.focus.left) }}', '{{ key(keymap.focus.down) }}', '{{ key(keymap.focus.up) }}', '{{ key(keymap.focus.right) }}']
+      - commands: ['wm-disable-binding-mode --name join']
+        bindings: ['escape']
+
+  - name: 'workspace'
+    keybindings:
+{% for ws in keymap.workspaces %}
+      - commands: ['move --workspace {{ ws }}', 'focus --workspace {{ ws }}']
+        bindings: ['{{ key(ws) }}']
+{% endfor %}
+      - commands: ['wm-disable-binding-mode --name workspace']
+        bindings: ['escape']
+
+keybindings:
+  # Focus
+  - commands: ['focus --direction left']
+    bindings: ['{{ hyper(keymap.focus.left) }}']
+  - commands: ['focus --direction down']
+    bindings: ['{{ hyper(keymap.focus.down) }}']
+  - commands: ['focus --direction up']
+    bindings: ['{{ hyper(keymap.focus.up) }}']
+  - commands: ['focus --direction right']
+    bindings: ['{{ hyper(keymap.focus.right) }}']
+
+  # Modes
+  - commands: ['wm-enable-binding-mode --name move']
+    bindings: ['{{ hyper(keymap.modes.move) }}']
+  - commands: ['wm-enable-binding-mode --name resize']
+    bindings: ['{{ hyper(keymap.modes.resize) }}']
+  - commands: ['wm-enable-binding-mode --name join']
+    bindings: ['{{ hyper(keymap.modes.join) }}']
+  - commands: ['wm-enable-binding-mode --name workspace']
+    bindings: ['{{ hyper(keymap.modes.workspace) }}']
+
+  # Resize (AeroSpace: resize smart -50 / +50)
+  - commands: ['resize --width -3%']
+    bindings: ['{{ hyper(keymap.resize.shrink) }}']
+  - commands: ['resize --width +3%']
+    bindings: ['{{ hyper(keymap.resize.grow) }}']
+
+  # Layout. AeroSpace's accordion layout (Hyper+{{ keymap.layout.accordion }}) has no GlazeWM
+  # equivalent, so that key is left unbound here.
+  - commands: ['toggle-tiling-direction']
+    bindings: ['{{ hyper(keymap.layout.tiles) }}']
+  - commands: ['toggle-floating --centered']
+    bindings: ['{{ hyper(keymap.layout.float_toggle) }}']
+  - commands: ['toggle-fullscreen']
+    bindings: ['{{ hyper(keymap.fullscreen) }}']
+
+  # Terminal (Ghostty on the Mac)
+  - commands: ['shell-exec %ProgramFiles%/WezTerm/wezterm-gui.exe']
+    bindings: ['{{ hyper(keymap.terminal) }}']
+
+  # Workspaces
+{% for ws in keymap.workspaces %}
+  - commands: ['focus --workspace {{ ws }}']
+    bindings: ['{{ hyper(ws) }}']
+{% endfor %}
+  # AeroSpace binds alt-tab (Option+Tab, the key left of Cmd). On a PC keyboard
+  # that physical key is Win, so back-and-forth is Win+Tab here and Alt+Tab
+  # stays the normal app switcher (Cmd+Tab on the Mac).
+  - commands: ['focus --recent-workspace']
+    bindings: ['lwin+tab']
+
+  # Reload (kanata reloads its own config on the same key)
+  - commands: ['wm-reload-config']
+    bindings: ['{{ hyper("f5") }}']

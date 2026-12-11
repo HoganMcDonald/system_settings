@@ -1,4 +1,7 @@
----
+- name: Install Nix (Linux)
+  import_tasks: nix-linux.yml
+  when: is_linux
+
 - name: Check if devbox is already installed
   stat:
     path: /usr/local/bin/devbox

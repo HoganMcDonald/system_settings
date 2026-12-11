@@ -1,0 +1,96 @@
+# Runs inside WSL. Finds the Windows user profile and copies the Windows
+# scripts (windows/) into %LOCALAPPDATA%\dotfiles. Windows programs cannot
+# follow WSL symlinks, so everything on the Windows side is a real copy:
+# rerun `bin/bootstrap windows` after changing these files.
+- name: Require WSL
+  assert:
+    that: is_wsl
+    fail_msg: The windows_* roles only run inside WSL on the Windows machine.
+
+- name: Read Windows profile paths
+  shell: |
+    set -euo pipefail
+    mapfile -t paths < <(powershell.exe -NoProfile -NonInteractive -Command \
+      '[Environment]::GetFolderPath("UserProfile"); $env:LOCALAPPDATA' | tr -d '\r')
+    jq -n \
+      --arg home_win "${paths[0]}" \
+      --arg localappdata_win "${paths[1]}" \
+      --arg home "$(wslpath -u "${paths[0]}")" \
+      --arg localappdata "$(wslpath -u "${paths[1]}")" \
+      '{home_win: $home_win, localappdata_win: $localappdata_win, home: $home, localappdata: $localappdata}'
+  args:
+    executable: /bin/bash
+    chdir: /mnt/c
+  register: windows_paths_raw
+  changed_when: false
+  when: windows_paths is not defined
+
+- name: Set Windows path facts
+  set_fact:
+    windows_paths: "{{ windows_paths_raw.stdout | from_json }}"
+  when: windows_paths is not defined
+
+- name: Set Windows directories
+  set_fact:
+    windows_home: "{{ windows_paths.home }}"
+    windows_dotfiles: "{{ windows_paths.localappdata }}/dotfiles"
+    windows_dotfiles_win: "{{ windows_paths.localappdata_win }}\\dotfiles"
+
+- name: Create Windows dotfiles directories
+  file:
+    path: "{{ windows_dotfiles }}/{{ item }}"
+    state: directory
+  loop:
+    - bin
+    - scripts
+    - kanata
+
+- name: Copy Windows scripts
+  copy:
+    src: "{{ dotfiles_home }}/windows/scripts/"
+    dest: "{{ windows_dotfiles }}/scripts/"
+
+- name: Copy the winget package list
+  copy:
+    src: "{{ dotfiles_home }}/windows/packages.psd1"
+    dest: "{{ windows_dotfiles }}/packages.psd1"
+
+# Clipboard bridge used by pbcopy/pbpaste and Neovim's WSL clipboard provider.
+- name: Check for win32yank
+  stat:
+    path: "{{ windows_dotfiles }}/bin/win32yank.exe"
+  register: win32yank_stat
+
+- name: Download win32yank
+  get_url:
+    url: "{{ win32yank_url }}"
+    dest: /tmp/win32yank.zip
+  when: not win32yank_stat.stat.exists
+
+- name: Unpack win32yank
+  shell: |
+    set -euo pipefail
+    tmp="$(mktemp -d)"
+    unzip -q -o /tmp/win32yank.zip -d "$tmp"
+    cp "$(find "$tmp" -name win32yank.exe | head -1)" "{{ windows_dotfiles }}/bin/win32yank.exe"
+    rm -rf "$tmp" /tmp/win32yank.zip
+  args:
+    executable: /bin/bash
+  when: not win32yank_stat.stat.exists
+
+- name: Ensure local bin directory exists
+  file:
+    path: "{{ dotfiles_user_home }}/.local/bin"
+    state: directory
+    mode: "0755"
+
+- name: Link win32yank into PATH
+  file:
+    src: "{{ windows_dotfiles }}/bin/win32yank.exe"
+    dest: "{{ dotfiles_user_home }}/.local/bin/win32yank.exe"
+    state: link
+    force: yes
+
+- name: Record role in lockfile
+  command: "{{ playbook_dir }}/bin/lock-role {{ ansible_role_name }}"
+  changed_when: false

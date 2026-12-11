@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Run the Windows-side setup (windows/scripts/Setup-Windows.ps1) elevated from
+# WSL. Windows shows a UAC prompt and the script runs in its own window.
+# Arguments are passed to the script, e.g.:
+#   windows-setup -OnlyGamePreferences
+#   windows-setup -SkipPackages -UpdateKanata
+set -euo pipefail
+
+if ! grep -qi microsoft /proc/sys/kernel/osrelease 2>/dev/null; then
+  echo "windows-setup: only works inside WSL" >&2
+  exit 1
+fi
+
+# cmd/powershell complain when started from a Linux working directory.
+cd /mnt/c
+
+localappdata="$(powershell.exe -NoProfile -NonInteractive -Command '$env:LOCALAPPDATA' | tr -d '\r')"
+script="$localappdata\\dotfiles\\scripts\\Setup-Windows.ps1"
+if [ ! -f "$(wslpath -u "$script")" ]; then
+  echo "windows-setup: $script not found. Run 'bin/bootstrap windows' first." >&2
+  exit 1
+fi
+
+# Pass the values through the environment (WSLENV) to avoid quoting problems.
+export DOTFILES_SETUP_SCRIPT="$script"
+export DOTFILES_SETUP_ARGS="$*"
+export WSLENV="${WSLENV:+$WSLENV:}DOTFILES_SETUP_SCRIPT:DOTFILES_SETUP_ARGS"
+
+echo "Opening the Windows setup in a new elevated window (accept the UAC prompt)..."
+powershell.exe -NoProfile -NonInteractive -Command '
+  $arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$env:DOTFILES_SETUP_SCRIPT`" $env:DOTFILES_SETUP_ARGS"
+  Start-Process powershell.exe -Verb RunAs -Wait -ArgumentList $arguments
+'
+echo "Windows setup window closed."
