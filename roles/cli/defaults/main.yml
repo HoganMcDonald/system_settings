@@ -13,7 +13,10 @@ devbox_tools:
   - entr@latest
 
 homebrew_tools:
-  - gnu-sed
   - lastpass-cli
   - imagemagick
+
+# Not needed (GNU sed is the default) or too heavy on Linux.
+homebrew_tools_macos:
+  - gnu-sed
   - mermaid-cli

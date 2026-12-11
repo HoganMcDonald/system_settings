@@ -5,6 +5,11 @@
 # java
 # . ~/.asdf/plugins/java/set-java-home.zsh
 #
+# Single-user Nix (Linux/WSL); devbox needs nix on PATH.
+if [[ -e "$HOME/.nix-profile/etc/profile.d/nix.sh" ]]; then
+  source "$HOME/.nix-profile/etc/profile.d/nix.sh"
+fi
+
 if command -v devbox &>/dev/null; then
   eval "$(devbox global shellenv)"
 fi

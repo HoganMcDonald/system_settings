@@ -1,0 +1,17 @@
+# Gaming-side config written from WSL. Apps, registry tweaks and per-game GPU
+# preferences are done by windows/scripts/Setup-Windows.ps1 (bin/windows-setup).
+- name: Write .wslconfig
+  template:
+    src: wslconfig.j2
+    dest: "{{ windows_home }}/.wslconfig"
+    backup: true
+  register: wslconfig
+
+- name: Remind to restart WSL
+  debug:
+    msg: ".wslconfig changed: it applies after `wsl --shutdown` (from PowerShell) and reopening WSL."
+  when: wslconfig.changed
+
+- name: Record role in lockfile
+  command: "{{ playbook_dir }}/bin/lock-role {{ ansible_role_name }}"
+  changed_when: false

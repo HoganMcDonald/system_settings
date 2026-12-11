@@ -1,0 +1,15 @@
+# {{ ansible_managed }}
+# Source: roles/windows_gaming/templates/wslconfig.j2. Applies after `wsl --shutdown`.
+
+[wsl2]
+{% if wsl_memory %}
+memory={{ wsl_memory }}
+{% endif %}
+# Shut the VM down a minute after the last WSL process exits.
+vmIdleTimeout=60000
+
+[experimental]
+# Give memory the Linux page cache no longer needs back to Windows (games).
+autoMemoryReclaim=gradual
+# Let the virtual disk shrink when files are deleted.
+sparseVhd=true

@@ -1,0 +1,21 @@
+# GlazeWM (tiling WM) + Zebar (bar). Bindings come from
+# group_vars/all/keymap.yml, the same list AeroSpace uses on the Mac.
+- name: Create GlazeWM config directory
+  file:
+    path: "{{ windows_home }}/.glzr/glazewm"
+    state: directory
+
+- name: Write GlazeWM config
+  template:
+    src: glazewm.yaml.j2
+    dest: "{{ windows_home }}/.glzr/glazewm/config.yaml"
+  register: glazewm_config
+
+- name: Remind how to reload GlazeWM
+  debug:
+    msg: "GlazeWM config changed: press Hyper+F5 (Caps Lock + F5) to reload it."
+  when: glazewm_config.changed
+
+- name: Record role in lockfile
+  command: "{{ playbook_dir }}/bin/lock-role {{ ansible_role_name }}"
+  changed_when: false

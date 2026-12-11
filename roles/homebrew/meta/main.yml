@@ -1,0 +1,3 @@
+dependencies:
+  - role: linux_base
+    when: is_linux

@@ -7,16 +7,20 @@
 - name: Install CLI tools via Homebrew
   homebrew:
     name: "{{ item }}"
-  loop: "{{ homebrew_tools }}"
+  loop: "{{ homebrew_tools + (homebrew_tools_macos if is_macos else []) }}"
 
 - name: Tap homebrew fonts
   homebrew_tap:
     name: homebrew/dupes
     state: absent
+  when: is_macos
 
+# Casks are macOS-only; on Windows the terminal font comes from winget
+# (windows/packages.psd1) and WezTerm bundles a fallback.
 - name: Install font
   homebrew_cask:
     name: font-hack-nerd-font
+  when: is_macos
 
 - name: Create Atuin config directory
   file:

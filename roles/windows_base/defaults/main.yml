@@ -1,0 +1,2 @@
+win32yank_url: https://github.com/equalsraf/win32yank/releases/download/v0.1.1/win32yank-x64.zip
+wsl_distro: "{{ ansible_facts.env.WSL_DISTRO_NAME | default('Ubuntu') }}"

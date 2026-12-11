@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# pbpaste for Linux/WSL: print the system clipboard.
+set -euo pipefail
+if command -v win32yank.exe >/dev/null 2>&1; then
+  exec win32yank.exe -o --lf
+elif command -v powershell.exe >/dev/null 2>&1; then
+  powershell.exe -NoProfile -Command \
+    '[Console]::OutputEncoding = [Text.Encoding]::UTF8; Get-Clipboard -Raw' | sed 's/\r$//'
+elif [[ -n "${WAYLAND_DISPLAY:-}" ]] && command -v wl-paste >/dev/null 2>&1; then
+  exec wl-paste --no-newline
+elif command -v xclip >/dev/null 2>&1; then
+  exec xclip -selection clipboard -o
+else
+  echo "pbpaste: no clipboard tool found (win32yank.exe, powershell.exe, wl-paste, xclip)" >&2
+  exit 1
+fi
