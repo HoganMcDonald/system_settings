@@ -4,6 +4,35 @@ Goal: make this repo provision a Windows ASUS ROG gaming laptop as well as the M
 The dev environment (shell, editor, git, agents) is the same on both machines; the
 keyboard shortcuts feel the same; the Windows desktop is set up for gaming.
 
+## Status: implemented (untested on Windows)
+
+See [`windows-testing.md`](windows-testing.md) for how to run it and what to check.
+The implementation differs from the plan below in these places:
+
+- **No `bootstrap.ps1` / winget DSC.** You run `wsl --install` yourself, then `bin/bootstrap` inside
+  Ubuntu. At the end it opens `windows/scripts/Setup-Windows.ps1` elevated (via
+  `bin/windows-setup`). A plain PowerShell script with a winget list (`windows/packages.psd1`)
+  is easier to debug than DSC and reports each failure with a manual download link.
+- **Gaming mode is a kanata layer only.** Hyper+\ on, Right Ctrl+\ off. Games are never managed by
+  GlazeWM (window rules), and with Hyper gone no WM shortcut can fire, so GlazeWM is not
+  paused and no toggle script is needed. That means the standard kanata build works (no
+  `cmd`-enabled build). Do Not Disturb comes from Windows' own "when playing a game" setting.
+- **Hyper on Windows is Ctrl+Alt+Shift,** held by kanata while Caps Lock is held, instead of a
+  separate layer.
+- **AeroSpace's config is still hand-written.** The shared `group_vars/all/keymap.yml` generates
+  GlazeWM's bindings, and `roles/windows_wm/tests/test_keymap.py` fails if AeroSpace drifts from it.
+  This leaves the Mac's live-reloading symlinked config untouched.
+- **Workspace back-and-forth is Win+Tab** on Windows (Win sits where Option does on the Mac), so
+  Alt+Tab stays the app switcher, like Cmd+Tab.
+- **Homebrew on Linux** (cloned into `/home/linuxbrew/.linuxbrew`) keeps most roles unchanged
+  instead of adding an apt/brew abstraction. Casks stay Mac-only.
+- **G-Helper settings are a manual step**, printed at the end of setup. Its config format isn't
+  documented well enough to generate it safely.
+- Bugs found along the way:
+  - the playbook named the role `JavaScript` (the folder is `javascript`), which only worked on
+    macOS's case-insensitive disk
+  - `opencode-db-prune` used BSD-only `stat -f`, which misbehaves on Linux
+
 Decisions so far:
 
 | Topic | Decision |

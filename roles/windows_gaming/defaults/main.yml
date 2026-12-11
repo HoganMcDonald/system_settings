@@ -1,0 +1,4 @@
+# Optional hard cap on WSL's memory, e.g. "8GB". Empty keeps WSL's default
+# (half of the laptop's RAM). autoMemoryReclaim already hands unused memory
+# back to Windows, so a cap is only needed if games still run short.
+wsl_memory: ""

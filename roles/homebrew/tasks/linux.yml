@@ -1,0 +1,48 @@
+# Homebrew on Linux, installed the "untar anywhere" way: clone the brew repo
+# into the standard prefix. Unlike install.sh this never asks for sudo on its
+# own, so it runs fine under Ansible; the prefix is created with become.
+- name: Create the Linuxbrew prefix
+  become: true
+  file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ ansible_facts.user_id }}"
+    mode: "0755"
+  loop:
+    - /home/linuxbrew
+    - "{{ linuxbrew_prefix }}"
+
+- name: Clone Homebrew
+  git:
+    repo: https://github.com/Homebrew/brew
+    dest: "{{ linuxbrew_prefix }}/Homebrew"
+    update: false
+  register: linuxbrew_clone
+
+- name: Create the Linuxbrew bin directory
+  file:
+    path: "{{ linuxbrew_prefix }}/bin"
+    state: directory
+    mode: "0755"
+
+- name: Link brew into the prefix
+  file:
+    src: ../Homebrew/bin/brew
+    dest: "{{ linuxbrew_prefix }}/bin/brew"
+    state: link
+
+# First run downloads brew's portable Ruby and package index. Keyed on the
+# Ruby being present so a failed first attempt is retried on the next run.
+- name: Check whether Homebrew is initialised
+  stat:
+    path: "{{ linuxbrew_prefix }}/Homebrew/Library/Homebrew/vendor/portable-ruby/current"
+  register: linuxbrew_ruby
+
+- name: Initialise Homebrew
+  command: "{{ linuxbrew_prefix }}/bin/brew update --force --quiet"
+  when: linuxbrew_clone.changed or not linuxbrew_ruby.stat.exists
+
+- name: Set Homebrew path (Linux)
+  set_fact:
+    homebrew_bin: "{{ linuxbrew_prefix }}/bin/brew"
+    homebrew_prefix: "{{ linuxbrew_prefix }}"

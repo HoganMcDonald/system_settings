@@ -2,11 +2,23 @@
 
 This is a macOS system setup repository containing an Ansible playbook for automated development environment configuration. The setup includes window management (AeroSpace), terminal emulators (Kitty/Ghostty), and text editor (Neovim) configurations.
 
+It also provisions a Windows gaming laptop: the dev roles run in WSL2 (Ubuntu), and `windows_*` roles write the Windows desktop configs from inside WSL.
+
+## Platforms
+- `dotfiles.yml` has three plays: platform detection (`group_by` → `platform_macos` / `platform_wsl` / `platform_linux`), shared dev roles (all hosts), macOS desktop roles (`platform_macos`), Windows desktop roles (`platform_wsl`)
+- Platform flags `is_macos`, `is_linux`, `is_wsl` are defined in `group_vars/local`; use them in `when:` instead of raw facts. With Ansible 2.19+ pass them as JSON when simulating (`-e '{"is_macos": true}'`)
+- Shared roles must keep working on both: guard macOS-only tasks (casks, `launchctl`, `defaults`) with `when: is_macos` and add Linux equivalents with `when: is_linux`. Wholly macOS-only roles go in the macOS play
+- On Linux, Homebrew lives in `/home/linuxbrew/.linuxbrew` (git clone install, no sudo prompts) and Nix is single-user (`/nix` owned by the user) for devbox; `linux_base` (apt prerequisites) is a meta dependency of `homebrew` and `devbox`
+- Role folder names are case-sensitive on Linux (`javascript`, not `JavaScript`)
+- Scripts must work with both BSD and GNU tools (`stat -c %s || stat -f %z`, not the reverse)
+
 ## Quick Commands
 
 ### Setup & Bootstrap
-- `bin/bootstrap` - Run full system setup
+- `bin/bootstrap` - Run full system setup (macOS, or inside WSL on Windows)
 - `bin/bootstrap neovim` - Install/update specific component
+- `bin/bootstrap windows` - (WSL) rewrite all Windows-side configs, then run the elevated Windows setup
+- `bin/windows-setup [-OnlyGamePreferences|-SkipPackages|-UpdateKanata]` - (WSL) rerun only the elevated `Setup-Windows.ps1`
 
 ### Common Tasks
 - `ansible-playbook -i hosts dotfiles.yml --ask-become-pass --tags TAG` - Run specific role
@@ -44,11 +56,13 @@ This is a macOS system setup repository containing an Ansible playbook for autom
 - Check individual roles: `bin/bootstrap ROLE_NAME`
 - Verify SketchyBar: `sketchybar --reload`
 - Test Neovim config: `nvim --version` and check plugin loading
+- Keymap parity (AeroSpace ↔ keymap.yml ↔ GlazeWM, plus `kanata --check` when `$KANATA` or `kanata` is available): `python3 roles/windows_wm/tests/test_keymap.py`
+- Windows test checklist: `docs/windows-testing.md`
 
 ## Role-Specific Notes
 
 ### aerospace
--
+- `files/aerospace.toml` is hand-written, but its Hyper (`cmd-shift-ctrl-alt-*`) bindings must match `group_vars/all/keymap.yml`, which also generates GlazeWM's bindings on Windows; `roles/windows_wm/tests/test_keymap.py` enforces this. Add new Hyper bindings to both
 
 ### agents
 - Claude Code, Codex, and OpenCode configs; OpenCode files live in `roles/agents/files/opencode/` and shared skills in `roles/agents/files/skills/`
@@ -155,7 +169,17 @@ This is a macOS system setup repository containing an Ansible playbook for autom
 - Features: multiple panes, tabs, sessions, scrollback buffer, and plugin system
 - Default keybindings: Ctrl+g+n (new tab), Ctrl+g+d/v (split panes), Ctrl+g+hjkl (navigation)
 
+### windows_* (run from WSL; `platform_wsl` play)
+- `windows_base` (dependency of the others): finds the Windows profile via `powershell.exe` + `wslpath` (cached as the `windows_paths` fact; pass it with `-e` to test on plain Linux), copies `windows/` (scripts, `packages.psd1`) to `%LOCALAPPDATA%\dotfiles`, installs `win32yank.exe` for the clipboard shims
+- Windows apps can't follow WSL symlinks, so everything on the Windows side is a copy/template; rerun `bin/bootstrap windows` after edits
+- `windows_keyboard`: kanata config (`kanata.kbd.j2`). Caps tap = Esc, hold = Ctrl+Alt+Shift (Hyper; Windows reserves Win+Ctrl+Alt+Shift for the Office key). `game` layer: Hyper+\\ on, Right Ctrl+\\ off; Caps is a plain Esc, Win key off. Hyper+F5 live-reloads kanata (and GlazeWM). Use the plain hook-based kanata build, never the Interception driver build (anti-cheat)
+- `windows_wm`: GlazeWM `config.yaml` from `group_vars/all/keymap.yml`; game processes and `UnrealWindow` are `ignore`d, launchers float; Zebar uses its default widget
+- `windows_terminal`: WezTerm (`~/.wezterm.lua`) mirroring the Ghostty config, default domain `WSL:<distro>`
+- `windows_gaming`: `.wslconfig` (autoMemoryReclaim, sparse VHD)
+- `windows/scripts/Setup-Windows.ps1` (elevated, via `bin/windows-setup`): winget apps from `windows/packages.psd1`, kanata download from GitHub releases, `\dotfiles\` logon tasks (kanata elevated via `conhost --headless`, GlazeWM), registry tweaks, Defender exclusion for the WSL disk, per-game GPU preference, Secure Boot/TPM/IOMMU report. Keep it ASCII-only (Windows PowerShell 5.1 reads BOM-less files as ANSI)
+
 ### zsh
+- `files/bin-linux/` holds `pbcopy`/`pbpaste`/`open` shims (win32yank / clip.exe / wslview); the role links them into `~/.local/bin` on Linux only so they never shadow the macOS commands
 - `bin/hack` creates the branch and worktree first, then registers it with `gh stack init`/`add` so the current checkout never moves; it refuses to run from the middle of a stack. `bin/unhack` hands branch cleanup to `git cleanup`
 - `bin/review` manages PR review worktrees and tmux sessions; `review start <ref>...|--next N` launches detached agent reviews with run state in `<git-common-dir>/review-runs/`; `review clear --stop` (or the `review_cleanup` tool) tears them all down
 - `bin/opencode-db-prune [--dry-run] [--swap] [DB]` rebuilds a bloated OpenCode V1 `opencode.db` into `opencode.db.slim` with the exact source schema, minus `message.updated.1`/`message.part.updated.1` events (events of workspace- or owner-held aggregates are kept) and minus `summary.diffs` in `message.data`; it never edits the original, refuses to run while OpenCode is open, and `--swap` keeps the original as `opencode.db.bak`

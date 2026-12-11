@@ -1,5 +1,22 @@
-- name: Set up local workstation
+# Three plays:
+#   1. Shared dev environment: every platform (macOS, and Linux/WSL on the Windows laptop).
+#   2. macOS desktop: window manager, bar, terminals, GUI apps, system defaults.
+#   3. Windows desktop: run from inside WSL; writes configs into the Windows user profile.
+# Platform flags (is_macos / is_linux / is_wsl) come from group_vars/local.
+
+- name: Detect platform
   hosts: local
+  tags:
+    - always
+  tasks:
+    - name: Group host by platform
+      group_by:
+        key: "platform_{{ 'macos' if is_macos else ('wsl' if is_wsl else 'linux') }}"
+      changed_when: false
+
+- name: Shared development environment
+  hosts: local
+  gather_facts: false
   roles:
     # ====================
     #   Tools
@@ -22,10 +39,7 @@
     - role: direnv
       tags:
         - direnv
-    - role: lima
-      tags:
-        - lima
-    - role: JavaScript
+    - role: javascript
       tags:
         - javascript
     - role: cli
@@ -46,9 +60,6 @@
     - role: agents
       tags:
         - agents
-    - role: dashboard
-      tags:
-        - dashboard
     - role: neovim
       tags:
         - neovim
@@ -64,6 +75,33 @@
     - role: tuicr
       tags:
         - tuicr
+
+    # ====================
+    #   Languages
+    # ====================
+    - role: lua
+      tags:
+        - lua
+    - role: ruby
+      tags:
+        - ruby
+    - role: python
+      tags:
+        - python
+    - role: rust
+      tags:
+        - rust
+
+- name: macOS desktop
+  hosts: platform_macos
+  gather_facts: false
+  roles:
+    - role: dashboard
+      tags:
+        - dashboard
+    - role: lima
+      tags:
+        - lima
 
     # ====================
     #   Apps
@@ -85,22 +123,6 @@
         - ghostty
 
     # ====================
-    #   Languages
-    # ====================
-    - role: lua
-      tags:
-        - lua
-    - role: ruby
-      tags:
-        - ruby
-    - role: python
-      tags:
-        - python
-    - role: rust
-      tags:
-        - rust
-
-    # ====================
     #   Desktop
     # ====================
     - role: sketchybar
@@ -116,3 +138,25 @@
     - role: macos
       tags:
         - macos
+
+- name: Windows desktop (from WSL)
+  hosts: platform_wsl
+  gather_facts: false
+  roles:
+    # Each depends on windows_base (Windows paths, scripts, win32yank).
+    - role: windows_terminal
+      tags:
+        - windows
+        - windows_terminal
+    - role: windows_keyboard
+      tags:
+        - windows
+        - windows_keyboard
+    - role: windows_wm
+      tags:
+        - windows
+        - windows_wm
+    - role: windows_gaming
+      tags:
+        - windows
+        - windows_gaming

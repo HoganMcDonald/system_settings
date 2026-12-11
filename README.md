@@ -1,6 +1,8 @@
-# macOS System Setup
+# macOS (and Windows) System Setup
 
 Ansible playbook that provisions a fresh macOS machine into my working environment: window manager, terminals, editors, language toolchains, and a handful of custom scripts.
+
+The same playbook also sets up a Windows gaming laptop: the dev environment runs in WSL2 (Ubuntu) from the same roles, and the Windows desktop gets matching keyboard shortcuts plus gaming-focused settings. See [Windows](#windows).
 
 ![preview image](/docs/preview.png)
 
@@ -30,6 +32,34 @@ On first run, `bin/bootstrap`:
 1. Installs Homebrew (if missing) and Ansible.
 2. Prompts you to populate `~/.vault_pass.txt` with the Ansible vault password.
 3. Runs the full playbook against `localhost`.
+
+## Windows
+
+On Windows everything dev-related lives in WSL2; Ansible runs there and also writes the Windows-side configs into your Windows profile. Step-by-step instructions (and what to check) are in [`docs/windows-testing.md`](docs/windows-testing.md).
+
+```powershell
+# 1. In an admin PowerShell, then reboot if asked and create your Linux user:
+wsl --install -d Ubuntu-24.04
+```
+
+```sh
+# 2. Inside Ubuntu:
+sudo apt update && sudo apt install -y git gh
+gh auth login
+git clone https://github.com/HoganMcDonald/system_settings.git ~/system
+cd ~/system && bin/bootstrap
+```
+
+`bin/bootstrap` on WSL runs the shared dev roles, writes the Windows configs, then opens an elevated PowerShell window (UAC prompt) for `windows/scripts/Setup-Windows.ps1`: apps via winget, kanata, GlazeWM at logon, and gaming tweaks. Rerun just that part with `bin/windows-setup`.
+
+| macOS | Windows |
+|---|---|
+| Karabiner (Caps: tap Esc, hold Hyper) | kanata (same; Hyper is Ctrl+Alt+Shift) |
+| AeroSpace | GlazeWM (bindings generated from `group_vars/all/keymap.yml`) |
+| SketchyBar | Zebar |
+| Ghostty | WezTerm (no official Ghostty for Windows) |
+
+Gaming mode: **Caps Lock + \\** turns it on (Caps Lock becomes a plain Escape with no hold delay, Hyper and the Win key are off), **Right Ctrl + \\** turns it off. GlazeWM never touches game windows, and Steam, Epic, Discord and similar launchers float.
 
 ## Usage
 
@@ -61,6 +91,9 @@ Roles are tagged one-to-one with their role name — see `dotfiles.yml` for the 
 
 **Desktop & System**
 `sketchybar` (modular Lua status bar), `karabiner`, `macos` (system preferences)
+
+**Windows (from WSL)**
+`linux_base` (apt prerequisites), `windows_base`, `windows_terminal` (WezTerm), `windows_keyboard` (kanata), `windows_wm` (GlazeWM), `windows_gaming` (`.wslconfig`)
 
 ## Notable roles
 

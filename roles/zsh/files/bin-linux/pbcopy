@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# pbcopy for Linux/WSL: copy stdin to the system clipboard.
+set -euo pipefail
+if command -v win32yank.exe >/dev/null 2>&1; then
+  exec win32yank.exe -i --crlf
+elif command -v clip.exe >/dev/null 2>&1; then
+  iconv -f utf-8 -t utf-16le | clip.exe
+elif [[ -n "${WAYLAND_DISPLAY:-}" ]] && command -v wl-copy >/dev/null 2>&1; then
+  exec wl-copy
+elif command -v xclip >/dev/null 2>&1; then
+  exec xclip -selection clipboard
+else
+  echo "pbcopy: no clipboard tool found (win32yank.exe, clip.exe, wl-copy, xclip)" >&2
+  exit 1
+fi
