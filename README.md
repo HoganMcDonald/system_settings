@@ -35,20 +35,13 @@ On first run, `bin/bootstrap`:
 
 ## Windows
 
-On Windows everything dev-related lives in WSL2; Ansible runs there and also writes the Windows-side configs into your Windows profile. Step-by-step instructions (and what to check) are in [`docs/windows-testing.md`](docs/windows-testing.md).
+On Windows everything dev-related lives in WSL2; Ansible runs there and also writes the Windows-side configs into your Windows profile. To install everything on a fresh Windows machine, paste this into PowerShell:
 
 ```powershell
-# 1. In an admin PowerShell, then reboot if asked and create your Linux user:
-wsl --install -d Ubuntu-24.04
+irm https://raw.githubusercontent.com/HoganMcDonald/system_settings/main/windows/install.ps1 | iex
 ```
 
-```sh
-# 2. Inside Ubuntu:
-sudo apt update && sudo apt install -y git gh
-gh auth login
-git clone https://github.com/HoganMcDonald/system_settings.git ~/system
-cd ~/system && bin/bootstrap
-```
+It elevates itself, installs WSL (rebooting and resuming by itself if Windows asks), installs Ubuntu 24.04, creates your Linux user, asks for the vault password and a GitHub login up front, then clones this repo to `~/system` in Ubuntu and runs `bin/bootstrap` unattended. Rerunning it is safe. Details and a checklist: [`docs/windows-testing.md`](docs/windows-testing.md).
 
 `bin/bootstrap` on WSL runs the shared dev roles, writes the Windows configs, then opens an elevated PowerShell window (UAC prompt) for `windows/scripts/Setup-Windows.ps1`: apps via winget, kanata, GlazeWM at logon, and gaming tweaks. Rerun just that part with `bin/windows-setup`.
 

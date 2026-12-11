@@ -17,6 +17,7 @@ It also provisions a Windows gaming laptop: the dev roles run in WSL2 (Ubuntu), 
 ### Setup & Bootstrap
 - `bin/bootstrap` - Run full system setup (macOS, or inside WSL on Windows)
 - `bin/bootstrap neovim` - Install/update specific component
+- `irm https://raw.githubusercontent.com/HoganMcDonald/system_settings/main/windows/install.ps1 | iex` - fresh Windows machine: `windows/install.ps1` elevates itself, installs WSL (resumes after reboot via a one-off logon task), Ubuntu 24.04 and the Linux user, asks for the vault password and `gh` login, clones to `~/system` and runs `bin/bootstrap` unattended (`DOTFILES_BECOME_PASSWORD_FILE`). Other branch: set `$env:DOTFILES_BRANCH` and use `refs/heads/<branch>` in the URL. Commands it passes to `wsl.exe` must not contain double quotes (PowerShell 5.1 doesn't escape them), and it has no `param()`/top-level `exit` because it also runs via `iex`
 - `bin/bootstrap windows` - (WSL) rewrite all Windows-side configs, then run the elevated Windows setup
 - `bin/windows-setup [-OnlyGamePreferences|-SkipPackages|-UpdateKanata]` - (WSL) rerun only the elevated `Setup-Windows.ps1`
 

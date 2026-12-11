@@ -16,7 +16,11 @@ Tested in an Ubuntu 24.04 container (no Windows available):
 - `kanata --check` accepts the generated `kanata.kbd` (kanata 1.11).
 - The generated GlazeWM config is valid YAML, and the WezTerm config is valid Lua.
 - `roles/windows_wm/tests/test_keymap.py`: AeroSpace, the shared keymap and GlazeWM agree.
-- `Setup-Windows.ps1` parses in PowerShell 7. Its kanata download picker was unit-tested.
+- `Setup-Windows.ps1` and `install.ps1` parse in PowerShell 7. The kanata download
+  picker was unit-tested. The installer's helpers were tested with a stand-in
+  `wsl.exe`: branch choice, default username, passing secrets in (UTF-8, Windows CRs
+  stripped, mode 600), skipping finished steps, cloning and updating the repo.
+- `bin/bootstrap` takes the sudo password from a file and runs with no terminal input.
 - `roles/zsh/tests/*.sh` pass on Linux (after the two fixes below).
 - macOS: the playbook still contains every task it had before. Linux-only tasks are
   skipped on the Mac.
@@ -25,6 +29,10 @@ Not tested, so watch for problems here:
 
 - Anything that needs Windows: winget, registry changes, scheduled tasks, kanata and
   GlazeWM actually running, `bin/windows-setup` opening its elevated window.
+- The installer on real Windows: elevation, the WSL reboot and resume, installing Ubuntu
+  without its first-run wizard, and Windows PowerShell 5.1 passing commands to `wsl.exe`.
+  If Ubuntu still shows its "create a user" wizard the first time you open it, enter
+  the same username; nothing else depends on it.
 - Downloads the sandbox blocked: Homebrew packages, Nix, devbox, rustup, the Claude Code
   installer.
 - Whether the OpenCode and tuicr Homebrew taps have Linux builds. If they don't, those
@@ -39,40 +47,51 @@ Not tested, so watch for problems here:
 - BIOS (F2 at boot): Secure Boot on, TPM on, and virtualization (SVM/VT-x and IOMMU)
   on. Fortnite tournaments need Secure Boot, TPM and IOMMU, and WSL needs virtualization.
 
-## 2. Install WSL
+## 2. Run the installer
 
-In an **admin** PowerShell:
+Open PowerShell (it doesn't need to be an admin window; the installer elevates itself)
+and paste:
 
 ```powershell
-wsl --install -d Ubuntu-24.04
+$env:DOTFILES_BRANCH='claude/eloquent-feynman-qrcpkh'; irm https://raw.githubusercontent.com/HoganMcDonald/system_settings/refs/heads/claude/eloquent-feynman-qrcpkh/windows/install.ps1 | iex
 ```
 
-Reboot if asked. Ubuntu then opens and asks for a Linux username and password: these
-are your `sudo` credentials.
+Once this branch is merged, the one-liner is just:
 
-## 3. Clone and bootstrap (inside Ubuntu)
-
-```sh
-sudo apt update && sudo apt install -y git gh
-gh auth login                       # the git role installs gh extensions
-git clone https://github.com/HoganMcDonald/system_settings.git ~/system
-cd ~/system
-git checkout claude/eloquent-feynman-qrcpkh
-bin/bootstrap
+```powershell
+irm https://raw.githubusercontent.com/HoganMcDonald/system_settings/main/windows/install.ps1 | iex
 ```
 
-`bin/bootstrap` asks for:
+What happens (`windows/install.ps1`):
 
-1. The Ansible **vault password** (it opens an editor to create `~/.vault_pass.txt`).
-2. Your **Linux sudo password** ("BECOME password").
-3. At the end, a **UAC prompt** for the elevated Windows setup window. That window waits
-   for Enter when it's done; read the summary first.
+1. A UAC prompt, then an administrator window continues.
+2. WSL is installed. If Windows needs a restart, it asks; after you sign back in the
+   installer reopens by itself (a one-off logon task) and carries on.
+3. Ubuntu 24.04 is installed without its first-run wizard. The installer asks for a
+   **Linux username** (defaults to your Windows name) and **password**, which you'll
+   use for `sudo`.
+4. **GitHub login:** `gh` prints a one-time code and opens the browser to enter it.
+5. The **Ansible vault password** (stored in `~/.vault_pass.txt` in Ubuntu).
+6. From here it runs unattended: clones the repo to `~/system`, checks out the branch,
+   and runs `bin/bootstrap` with your sudo password passed through a temporary file
+   (deleted afterwards).
+7. At the end of `bin/bootstrap`, a second administrator window runs the Windows setup
+   (apps, kanata, GlazeWM, gaming tweaks) and waits for Enter so you can read its summary.
 
-If the run stops partway, fix the problem and run `bin/bootstrap` again. To run one
-part: `bin/bootstrap zsh`, `bin/bootstrap windows` (all Windows configs plus the
-elevated setup), `bin/windows-setup` (only the elevated setup).
+If something fails, the window says which step stopped. Fix it and paste the
+one-liner again: finished steps are skipped (existing user, vault password, gh login,
+repo, and every Ansible task).
 
-## 4. After the first run
+Doing it by hand instead: run `wsl --install -d Ubuntu-24.04`, create your user, then
+inside Ubuntu run `sudo apt install -y git gh && gh auth login`, clone the repo to
+`~/system`, check out the branch, and run `bin/bootstrap` (it prompts for the sudo and
+vault passwords).
+
+To rerun parts later from Ubuntu: `bin/bootstrap` (everything), `bin/bootstrap zsh`
+(one role), `bin/bootstrap windows` (all Windows configs plus the elevated setup),
+`bin/windows-setup` (only the elevated setup).
+
+## 3. After the first run
 
 1. Sign out and back in (mouse acceleration setting), then reboot once (hardware GPU
    scheduling).
@@ -87,7 +106,7 @@ elevated setup), `bin/windows-setup` (only the elevated setup).
 4. Install Fortnite, Rocket League and Minecraft, launch each once, then run
    `bin/windows-setup -OnlyGamePreferences` so Windows always runs them on the NVIDIA GPU.
 
-## 5. Checklist
+## 4. Checklist
 
 Keyboard (kanata):
 

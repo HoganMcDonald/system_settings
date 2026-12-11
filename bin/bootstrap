@@ -39,9 +39,12 @@ else
   # Linux / WSL: Ansible from pipx; Homebrew, Nix and devbox are installed by
   # the playbook itself (roles homebrew, devbox).
   if ! [ -x "$(command -v ansible-playbook)" ] && ! [ -x "$HOME/.local/bin/ansible-playbook" ]; then
+    # windows/install.ps1 installs these as root beforehand, so no sudo prompt then.
+    if ! command -v pipx >/dev/null || ! command -v jq >/dev/null || ! /usr/bin/python3 -c 'import apt' 2>/dev/null; then
+      sudo apt-get update
+      sudo apt-get install -y pipx git jq python3-apt
+    fi
     echo "Ansible not found. Installing via pipx..."
-    sudo apt-get update
-    sudo apt-get install -y pipx git jq python3-apt
     pipx install --include-deps ansible
   fi
 
@@ -67,8 +70,16 @@ if [ ! -f $vault_pass_file ]; then
   fi
 fi
 
+# sudo password: prompt, unless a file is given (windows/install.ps1 does that
+# so the whole install runs unattended).
+if [ -n "${DOTFILES_BECOME_PASSWORD_FILE:-}" ]; then
+  become_args=(--become-password-file "$DOTFILES_BECOME_PASSWORD_FILE")
+else
+  become_args=(--ask-become-pass)
+fi
+
 # Run the ansible playbook with the vault password file
-ansible-playbook -i $HOME/system/hosts $HOME/system/dotfiles.yml --vault-password-file $vault_pass_file --ask-become-pass --tags $tags
+ansible-playbook -i $HOME/system/hosts $HOME/system/dotfiles.yml --vault-password-file $vault_pass_file "${become_args[@]}" --tags $tags
 
 # On WSL, finish with the Windows-side setup (apps, keyboard remapper, window
 # manager, gaming tweaks). It runs elevated, so Windows shows a UAC prompt.
