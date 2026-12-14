@@ -12,6 +12,7 @@
     "linear_*": "deny",
     "notion_*": "deny",
     "playwright_*": "deny",
+    "scalr_*": "deny",
     "skill": {
       "morning": "deny"
     },
@@ -32,6 +33,11 @@
     "notion": {
       "type": "remote",
       "url": "https://mcp.notion.com/mcp",
+      "oauth": {}
+    },
+    "scalr": {
+      "type": "remote",
+      "url": "https://hex-tech.scalr.io/mcp",
       "oauth": {}
     },
     "playwright": {

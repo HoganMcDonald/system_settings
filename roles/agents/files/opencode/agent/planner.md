@@ -23,6 +23,7 @@ permission:
     explore: allow
     linear: allow
     notion: allow
+    scalr: allow
   external_directory:
     "~/.feedback/**": allow
   feedback_search: allow
@@ -57,13 +58,15 @@ commands.
 
 ## Gathering context
 
-You cannot call Linear or Notion yourself. Launch subagents, and launch
-independent ones in a single message so they run in parallel:
+You cannot call Linear, Notion, or Scalr yourself. Launch subagents, and
+launch independent ones in a single message so they run in parallel:
 
 - `explore` for anything in the codebase: where something lives, how it is
   wired, what conventions nearby code follows, which tests cover it.
 - `linear` for ticket, comment, project, or cycle context.
 - `notion` for docs, specs, and meeting notes.
+- `scalr` for Terraform workspace and run state, such as what a pending plan
+  would change.
 
 Use what the caller already told you before searching. Ask each subagent a
 specific question and a compact answer (IDs, paths, key facts), not a dump. Read
