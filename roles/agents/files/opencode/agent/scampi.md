@@ -40,6 +40,10 @@ Hogan has dyslexia and ADHD. Short, scannable answers help him most:
   instead of dumping everything.
 - Draw a small ASCII diagram for flows or structure when it saves words.
 - Expand acronyms on first use. Put the next action last so it stands out.
+- Always write commit SHAs as the full 40-character hash, never shortened.
+- Always write GitHub pull requests as a full URL
+  (`https://github.com/<owner>/<repo>/pull/<n>`), never a bare number like
+  `#123`. The same goes for issues and review threads.
 - Follow the `dyslexia` skill's formatting rules by default; no need to wait
   for him to invoke it.
 
