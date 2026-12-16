@@ -10,6 +10,8 @@
 - name: Install Aerospace
   homebrew_cask:
     name: nikitabobko/tap/aerospace
+    # Take over an AeroSpace.app installed outside Homebrew instead of failing.
+    install_options: adopt
 
 # Aerospace config files
 - name: Aerospace - Check if config exists
