@@ -50,6 +50,11 @@ This is a macOS system setup repository containing an Ansible playbook for autom
 ### aerospace
 -
 
+### hammerspoon
+- `files/` is symlinked to `~/.hammerspoon`; config auto-reloads on `.lua` changes
+- `scratchpad.lua`: hyper+s toggles a floating webview note backed by `~/notes/scratch.md` (debounced save, Esc hides). AeroSpace floats it via an `org.hammerspoon.Hammerspoon` rule
+- First run needs Accessibility permission granted by hand
+
 ### agents
 - Claude Code, Codex, and OpenCode configs; OpenCode files live in `roles/agents/files/opencode/` and shared skills in `roles/agents/files/skills/`
 - Default agent is `🦐 Scampi` (`opencode/agent/scampi.md`, Opus; the frontmatter `name` sets the agent ID, so `default_agent` and `agent:` in commands must use `"🦐 Scampi"`): a shrimp-persona orchestrator that delegates context gathering, always stops for plan approval via the `question` tool (Approve / Revise / Send to detritus / Cancel), then implements. Trivial one-step requests skip planning

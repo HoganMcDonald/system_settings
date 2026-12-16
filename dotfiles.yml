@@ -106,6 +106,9 @@
     - role: sketchybar
       tags:
         - sketchybar
+    - role: hammerspoon
+      tags:
+        - hammerspoon
 
     # ====================
     #   System

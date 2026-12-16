@@ -1,0 +1,24 @@
+- name: Install Hammerspoon
+  homebrew_cask:
+    name: hammerspoon
+
+- name: Check if config exists
+  stat: path="{{ dotfiles_user_home }}/.hammerspoon"
+  register: hammerspoon_config_stat
+
+- name: Back up config
+  command: "mv {{ dotfiles_user_home }}/.hammerspoon {{ dotfiles_user_home }}/.hammerspoon_old"
+  args:
+    creates: "{{ dotfiles_user_home }}/.hammerspoon_old"
+  when: hammerspoon_config_stat.stat.exists and not hammerspoon_config_stat.stat.islnk
+
+- name: Make sure config is up to date
+  file:
+    src: "{{ dotfiles_home }}/roles/hammerspoon/files/"
+    dest: "{{ dotfiles_user_home }}/.hammerspoon"
+    state: link
+    force: yes
+
+- name: Record role in lockfile
+  command: "{{ playbook_dir }}/bin/lock-role {{ ansible_role_name }}"
+  changed_when: false
