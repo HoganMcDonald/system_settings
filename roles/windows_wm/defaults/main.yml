@@ -1,0 +1,33 @@
+# Hyper on Windows (kanata holds these while Caps Lock is held).
+glazewm_hyper: ctrl+alt+shift
+
+# keymap key name -> GlazeWM key name, where they differ.
+glazewm_key_names:
+  minus: oem_minus
+  equal: oem_plus
+
+# Space for the Zebar bar at the top (SketchyBar's gap on the Mac is 65px).
+glazewm_bar_gap: 50px
+
+# Games are never tiled. UnrealWindow (Fortnite, Rocket League) is matched by
+# window class as well, which also covers other Unreal Engine games.
+glazewm_ignore_processes:
+  - FortniteClient-Win64-Shipping
+  - FortniteLauncher
+  - RocketLeague
+  - javaw
+  - Minecraft.Windows
+glazewm_ignore_classes:
+  - UnrealWindow
+
+# Launchers and tools float (like Discord on the Mac).
+glazewm_float_processes:
+  - steam
+  - steamwebhelper
+  - EpicGamesLauncher
+  - MinecraftLauncher
+  - Discord
+  - GHelper
+  - NVIDIA app
+  - HWiNFO64
+  - 7zFM

@@ -1,0 +1,10 @@
+# WezTerm stands in for Ghostty (no official Windows build). Same font,
+# cyberdream colours and key passthrough as roles/ghostty/files/config.
+- name: Write WezTerm config
+  template:
+    src: wezterm.lua.j2
+    dest: "{{ windows_home }}/.wezterm.lua"
+
+- name: Record role in lockfile
+  command: "{{ playbook_dir }}/bin/lock-role {{ ansible_role_name }}"
+  changed_when: false

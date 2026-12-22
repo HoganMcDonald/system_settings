@@ -1,0 +1,19 @@
+# Prerequisites for Homebrew, Nix/devbox and the rest of the playbook on a
+# fresh Ubuntu (WSL) install. macOS gets these from Xcode tools + Homebrew.
+- name: Install base packages
+  become: true
+  apt:
+    name: "{{ linux_base_packages + (linux_base_wsl_packages if is_wsl else []) }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Generate the en_US.UTF-8 locale
+  become: true
+  community.general.locale_gen:
+    name: en_US.UTF-8
+    state: present
+
+- name: Record role in lockfile
+  command: "{{ playbook_dir }}/bin/lock-role {{ ansible_role_name }}"
+  changed_when: false

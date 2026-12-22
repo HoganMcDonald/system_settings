@@ -1,0 +1,49 @@
+-- {{ ansible_managed }}
+-- Source: roles/windows_terminal/templates/wezterm.lua.j2 (run `bin/bootstrap windows_terminal`).
+-- Mirrors roles/ghostty/files/config on the Mac.
+local wezterm = require("wezterm")
+local act = wezterm.action
+local config = wezterm.config_builder()
+
+-- Open straight into the WSL distro the dotfiles were installed from.
+config.default_domain = "WSL:{{ wsl_distro }}"
+
+-- Font (Ghostty: JetBrains Mono Nerd Font 12, calt/liga/dlig, wider cells).
+-- WezTerm bundles JetBrains Mono and Nerd Font symbols as a fallback.
+config.font = wezterm.font_with_fallback({ "JetBrainsMono Nerd Font", "JetBrains Mono" })
+config.font_size = 12
+config.harfbuzz_features = { "calt", "liga", "dlig" }
+config.cell_width = 1.19
+config.line_height = 1.55
+
+-- Window
+config.window_background_opacity = 0.85
+config.win32_system_backdrop = "Acrylic"
+config.window_decorations = "RESIZE"
+config.hide_tab_bar_if_only_one_tab = true
+config.use_fancy_tab_bar = false
+config.hide_mouse_cursor_when_typing = true
+config.window_close_confirmation = "NeverPrompt"
+config.audible_bell = "Disabled"
+
+-- cyberdream (roles/ghostty/files/themes/cyberdream)
+config.colors = {
+  foreground = "#ffffff",
+  background = "#000000",
+  cursor_bg = "#ffffff",
+  cursor_border = "#ffffff",
+  cursor_fg = "#000000",
+  selection_bg = "#3c4048",
+  selection_fg = "#ffffff",
+  ansi = { "#16181a", "#ff6e5e", "#5eff6b", "#f1ff5e", "#5ea1ff", "#bd5eff", "#5ef1ff", "#ffffff" },
+  brights = { "#3c4048", "#ff6e5e", "#5eff6b", "#f1ff5e", "#5ea1ff", "#bd5eff", "#5ef1ff", "#ffffff" },
+}
+
+-- Keys: let tmux/Neovim have Alt+Enter, and send ESC+CR for Shift+Enter
+-- like Ghostty does (used by Claude Code and OpenCode for newlines).
+config.keys = {
+  { key = "Enter", mods = "ALT", action = act.DisableDefaultAssignment },
+  { key = "Enter", mods = "SHIFT", action = act.SendString("\x1b\r") },
+}
+
+return config

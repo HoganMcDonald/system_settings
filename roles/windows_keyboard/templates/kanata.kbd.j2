@@ -1,0 +1,52 @@
+;; {{ ansible_managed }}
+;; Source: roles/windows_keyboard/templates/kanata.kbd.j2 (run `bin/bootstrap windows_keyboard`).
+;;
+;; Mirrors Karabiner on the Mac:
+;;   Caps Lock tapped = Escape
+;;   Caps Lock held   = Hyper. On Windows Hyper is Ctrl+Alt+Shift: GlazeWM binds
+;;                      Ctrl+Alt+Shift+<key> (group_vars/all/keymap.yml).
+;;
+;; Gaming mode (the `game` layer):
+;;   Hyper + \          turn gaming mode on
+;;   Right Ctrl + \     turn gaming mode off
+;;   In gaming mode Caps Lock sends {{ kanata_game_caps }} straight away (no tap/hold
+;;   delay), Hyper is gone (so no window-manager shortcut can fire mid-game)
+;;   and the Windows key is disabled.
+;;
+;; Hyper + F5 reloads this file (and GlazeWM's config, which binds the same keys).
+;;
+;; Emergency exit (kanata built-in): hold Left Ctrl + Space + Escape.
+
+(defcfg
+  process-unmapped-keys yes
+  log-layer-changes no
+)
+
+(defsrc
+  caps \ lmet f5
+)
+
+(defvar
+  tap-timeout  {{ kanata_tap_timeout }}
+  hold-timeout {{ kanata_hold_timeout }}
+)
+
+(defalias
+  ;; Holding Caps holds Ctrl+Alt+Shift and the `hyper` layer (for Hyper + \).
+  hyper (multi lctl lalt lsft (layer-while-held hyper))
+  caps  (tap-hold-press $tap-timeout $hold-timeout esc @hyper)
+  game-on  (layer-switch game)
+  game-off (fork \ (layer-switch base) (rctl))
+)
+
+(deflayer base
+  @caps \ lmet f5
+)
+
+(deflayer hyper
+  _ @game-on _ (multi lrld f5)
+)
+
+(deflayer game
+  {{ kanata_game_caps }} @game-off XX f5
+)

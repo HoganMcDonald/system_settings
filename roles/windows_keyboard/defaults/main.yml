@@ -1,0 +1,6 @@
+# Caps Lock tap/hold timing in ms (Karabiner's to_if_alone is similar).
+kanata_tap_timeout: 200
+kanata_hold_timeout: 200
+
+# What Caps Lock sends in gaming mode: immediately, with no tap/hold delay.
+kanata_game_caps: esc

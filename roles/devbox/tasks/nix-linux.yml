@@ -1,0 +1,33 @@
+# devbox needs Nix. A single-user install (no daemon) works on WSL with or
+# without systemd; /nix is created up front so the installer needs no sudo.
+- name: Check for Nix
+  stat:
+    path: "{{ ansible_facts.env.HOME }}/.nix-profile/bin/nix"
+  register: nix_check
+
+- name: Create /nix
+  become: true
+  file:
+    path: /nix
+    state: directory
+    owner: "{{ ansible_facts.user_id }}"
+    mode: "0755"
+  when: not nix_check.stat.exists
+
+- name: Download the Nix installer
+  get_url:
+    url: https://nixos.org/nix/install
+    dest: /tmp/nix-install.sh
+    mode: "0755"
+  when: not nix_check.stat.exists
+
+- name: Install Nix (single-user)
+  # --no-modify-profile: ~/.zshrc is a symlink into this repo; includes.zsh
+  # sources nix.sh itself.
+  command: sh /tmp/nix-install.sh --no-daemon --yes --no-modify-profile
+  when: not nix_check.stat.exists
+
+- name: Remove the Nix installer
+  file:
+    path: /tmp/nix-install.sh
+    state: absent

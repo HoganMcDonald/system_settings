@@ -1,5 +1,5 @@
 dependencies:
   - role: devbox
   - role: ruby
-  - role: JavaScript
+  - role: javascript
   - role: lua

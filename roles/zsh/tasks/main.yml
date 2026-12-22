@@ -1,6 +1,37 @@
 - name: Install zsh
   homebrew:
     name: zsh
+  when: is_macos
+
+# On Linux zsh comes from apt (linux_base) so it can be the login shell.
+- name: Make zsh the login shell (Linux)
+  become: true
+  user:
+    name: "{{ ansible_facts.user_id }}"
+    shell: /usr/bin/zsh
+  when: is_linux
+
+# Clipboard/open shims (pbcopy, pbpaste, open) so tmux, git scripts and
+# muscle memory work the same as on the Mac. Linked only on Linux so they
+# never shadow the real macOS commands.
+- name: Ensure local bin directory exists
+  file:
+    path: "{{ dotfiles_user_home }}/.local/bin"
+    state: directory
+    mode: "0755"
+  when: is_linux
+
+- name: Link Linux shims
+  file:
+    src: "{{ dotfiles_home }}/roles/zsh/files/bin-linux/{{ item }}"
+    dest: "{{ dotfiles_user_home }}/.local/bin/{{ item }}"
+    state: link
+    force: yes
+  loop:
+    - pbcopy
+    - pbpaste
+    - open
+  when: is_linux
 
 # zinit
 - name: Check for zinit installation

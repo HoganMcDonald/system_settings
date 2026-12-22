@@ -1,0 +1,30 @@
+# Window-manager shortcuts shared by macOS (AeroSpace) and Windows (GlazeWM).
+#
+# Every binding is "Hyper + key", where Hyper is Caps Lock held:
+#   macOS:   cmd+shift+ctrl+alt (Karabiner)
+#   Windows: ctrl+alt+shift     (kanata). Windows reserves win+ctrl+alt+shift
+#            for the Office key, so the Win key is left out.
+#
+# roles/aerospace/files/aerospace.toml is still hand-written;
+# roles/windows_wm/tests/test_keymap.py fails if it drifts from this file.
+keymap:
+  focus:
+    left: h
+    down: j
+    up: k
+    right: l
+  modes:
+    move: m
+    resize: r
+    join: g
+    workspace: w
+  resize:
+    shrink: minus
+    grow: equal
+  layout:
+    tiles: t
+    accordion: a
+    float_toggle: space
+  terminal: n
+  fullscreen: f
+  workspaces: ["1", "2", "3", "4"]

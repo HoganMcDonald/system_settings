@@ -12,7 +12,9 @@ alias t='tmuxinator'
 alias y='yazi'
 
 # utility
-alias ip="ifconfig -u | grep 'inet ' | grep -v 127.0.0.1 | cut -d\  -f2 | head -1"
+if [[ "$OSTYPE" == darwin* ]]; then
+  alias ip="ifconfig -u | grep 'inet ' | grep -v 127.0.0.1 | cut -d\  -f2 | head -1"
+fi
 
 # neovim
 alias vim='nvim'
