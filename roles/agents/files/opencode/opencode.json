@@ -14,6 +14,7 @@
     "playwright_*": "deny",
     "scalr_*": "deny",
     "workos_*": "deny",
+    "datadog_*": "deny",
     "skill": {
       "morning": "deny"
     },
