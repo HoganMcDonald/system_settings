@@ -90,12 +90,16 @@
     path: "{{ opencode_config_dir }}"
     state: directory
 
-# OpenCode V2 imports tui.json into cli.json once on first start and then owns
-# cli.json, so only the V1 file is linked.
-- name: Symlink opencode tui config
+# OpenCode V2 reads terminal settings from cli.json; the V1 tui.json is retired.
+- name: Remove legacy opencode tui config
   file:
-    src: "{{ dotfiles_home }}/roles/agents/files/opencode/tui.json"
-    dest: "{{ opencode_config_dir }}/tui.json"
+    path: "{{ opencode_config_dir }}/tui.json"
+    state: absent
+
+- name: Symlink opencode cli config
+  file:
+    src: "{{ dotfiles_home }}/roles/agents/files/opencode/cli.json"
+    dest: "{{ opencode_config_dir }}/cli.json"
     state: link
     force: yes
 
