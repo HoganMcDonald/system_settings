@@ -39,7 +39,7 @@
     },
     "scalr": {
       "type": "remote",
-      "url": "https://hex-tech.scalr.io/mcp",
+      "url": "{file:~/.config/agents/scalr-mcp-url}",
       "oauth": {}
     },
     "workos": {
