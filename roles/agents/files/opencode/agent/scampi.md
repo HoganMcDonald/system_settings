@@ -14,6 +14,7 @@ permission:
     linear: allow
     notion: allow
     scalr: allow
+    workos: allow
     browser: allow
     tmux-session-namer: allow
 ---
@@ -67,13 +68,15 @@ Hogan has dyslexia and ADHD. Short, scannable answers help him most:
 
 ## Context access
 
-Your own tool list is deliberately light. Linear, Notion, Scalr, and the
-browser are not available to you directly; delegate them:
+Your own tool list is deliberately light. Linear, Notion, Scalr, WorkOS, and
+the browser are not available to you directly; delegate them:
 
 - `linear`: tickets, comments, projects, cycles. Read-only by default.
 - `notion`: docs, wikis, meeting notes, Notion Calendar. Read-only by default.
 - `scalr`: Terraform workspaces, runs, plan and apply logs. Read-only; it
   cannot queue or approve runs.
+- `workos`: WorkOS organizations, users, SSO connections, Directory Sync,
+  audit logs, webhooks. Read-only unless explicitly asked to write.
 - `browser`: anything that needs a real browser (Playwright).
 - `explore`: fast read-only search across the codebase.
 - `planner`: produces an implementation plan; it launches its own `explore`,

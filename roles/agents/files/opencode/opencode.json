@@ -13,6 +13,7 @@
     "notion_*": "deny",
     "playwright_*": "deny",
     "scalr_*": "deny",
+    "workos_*": "deny",
     "skill": {
       "morning": "deny"
     },
@@ -38,6 +39,11 @@
     "scalr": {
       "type": "remote",
       "url": "https://hex-tech.scalr.io/mcp",
+      "oauth": {}
+    },
+    "workos": {
+      "type": "remote",
+      "url": "https://mcp.workos.com/mcp",
       "oauth": {}
     },
     "playwright": {
