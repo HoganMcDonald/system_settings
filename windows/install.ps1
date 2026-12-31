@@ -127,32 +127,63 @@ function Unregister-ResumeTask {
 }
 
 # Returns $true when Windows must reboot before WSL can be used.
+# WSL 2 needs only the VirtualMachinePlatform feature: current `wsl --install`
+# no longer enables Microsoft-Windows-Subsystem-Linux (WSL 1), so requiring it
+# made the installer ask for a reboot after every reboot.
+function Get-VmPlatformState {
+    (Get-WindowsOptionalFeature -Online -FeatureName 'VirtualMachinePlatform').State.ToString()
+}
+
+function Test-WslCommand {
+    & wsl.exe --version *> $null
+    return ($LASTEXITCODE -eq 0)
+}
+
 function Install-WslPlatform {
     param([string]$Branch)
     Write-Step 'Checking WSL'
-    $features = 'VirtualMachinePlatform', 'Microsoft-Windows-Subsystem-Linux'
-    $missing = @($features | Where-Object {
-            (Get-WindowsOptionalFeature -Online -FeatureName $_).State -ne 'Enabled'
-        })
-    & wsl.exe --version *> $null
-    $wslInstalled = ($LASTEXITCODE -eq 0)
+    $marker = Join-Path $env:ProgramData 'dotfiles\wsl-reboot-requested'
+    $rebootedOnce = Test-Path $marker
 
-    if ($missing.Count -eq 0 -and $wslInstalled) {
+    if ((Get-VmPlatformState) -eq 'Enabled' -and (Test-WslCommand)) {
         Write-Note 'WSL is installed'
+        Remove-Item $marker -ErrorAction SilentlyContinue
         & wsl.exe --update *> $null
         return $false
     }
 
-    Write-Note 'Installing WSL'
-    & wsl.exe --install --no-distribution | Out-Host
-    # 3010 = installed, reboot required
-    if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 3010) { throw "wsl --install failed (exit code $LASTEXITCODE)" }
-    if ($LASTEXITCODE -eq 3010) { $missing += 'reboot' }
-    if ($missing.Count -gt 0) {
-        Register-ResumeTask -Branch $Branch
-        return $true
+    $needsReboot = $false
+    if ((Get-VmPlatformState) -ne 'EnablePending') {
+        Write-Note 'Installing WSL'
+        & wsl.exe --install --no-distribution | Out-Host
+        # 3010 = installed, reboot required
+        if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 3010) { throw "wsl --install failed (exit code $LASTEXITCODE)" }
+        if ($LASTEXITCODE -eq 3010) { $needsReboot = $true }
     }
-    return $false
+    $state = Get-VmPlatformState
+    if ($state -ne 'Enabled') { $needsReboot = $true }
+    if (-not (Test-WslCommand)) { $needsReboot = $true }
+
+    if (-not $needsReboot) {
+        Remove-Item $marker -ErrorAction SilentlyContinue
+        return $false
+    }
+
+    if ($rebootedOnce) {
+        # Never loop: one reboot is all WSL needs. Report what is wrong and carry on;
+        # installing Ubuntu will fail with a clearer message if WSL really isn't ready.
+        Remove-Item $marker -ErrorAction SilentlyContinue
+        Write-Host 'WSL still reports it needs a restart after one restart; continuing anyway.' -ForegroundColor Yellow
+        Write-Note "VirtualMachinePlatform: $state"
+        Write-Note 'If Ubuntu fails to install: check that SVM Mode is enabled in the BIOS (F2 > Advanced),'
+        Write-Note 'then run "wsl --install --no-distribution" by hand and rerun the one-liner.'
+        return $false
+    }
+
+    New-Item -ItemType Directory -Force -Path (Split-Path $marker) | Out-Null
+    Set-Content -Path $marker -Value (Get-Date -Format o)
+    Register-ResumeTask -Branch $Branch
+    return $true
 }
 
 function Install-Distro {
