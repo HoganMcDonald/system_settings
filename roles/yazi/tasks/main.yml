@@ -25,8 +25,12 @@
     state: link
     force: yes
 
+# Load devbox's environment first: on a fresh machine the shell running Ansible
+# doesn't have devbox's packages on PATH yet, so a bare `ya` isn't found.
 - name: Install yazi plugins from package.toml
-  command: ya pkg install
+  shell: |
+    eval "$(devbox global shellenv --recompute)"
+    ya pkg install
   register: yazi_pkg
   changed_when: "'is up to date' not in (yazi_pkg.stdout | default(''))"
 
