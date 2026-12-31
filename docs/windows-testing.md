@@ -3,6 +3,11 @@
 How to set up the ASUS ROG laptop from this branch, and what to check. Everything is
 safe to rerun.
 
+The laptop is a **2021 ROG Strix SCAR 15, G533QS-DS94**: Ryzen 9 5900HX with Radeon
+integrated graphics, RTX 3080 Laptop GPU, 16 GB RAM. It has **no MUX switch**, so the
+built-in screen always goes through the integrated GPU (NVIDIA Optimus). This is why
+`-OnlyGamePreferences` matters: it pins games to the NVIDIA GPU.
+
 ## What was and wasn't tested before this branch
 
 Tested in an Ubuntu 24.04 container (no Windows available):
@@ -44,8 +49,8 @@ Not tested, so watch for problems here:
 ## 1. Before you start
 
 - Windows 11 updated, signed in with an **administrator** account.
-- BIOS (F2 at boot): Secure Boot on, TPM on, and virtualization (SVM/VT-x and IOMMU)
-  on. Fortnite tournaments need Secure Boot, TPM and IOMMU, and WSL needs virtualization.
+- BIOS (F2 at boot): Secure Boot on, AMD fTPM on, SVM Mode and IOMMU on. Fortnite
+  tournaments need Secure Boot, TPM and IOMMU, and WSL needs SVM.
 
 ## 2. Run the installer
 
@@ -98,7 +103,8 @@ To rerun parts later from Ubuntu: `bin/bootstrap` (everything), `bin/bootstrap z
 2. From PowerShell: `wsl --shutdown`, then reopen WSL (applies `.wslconfig`).
 3. Do the manual steps printed at the end of the setup window:
    - **G-Helper:** battery charge limit 80%; Turbo when plugged in, Silent on battery;
-     GPU mode Ultimate for long sessions (needs a reboot), Optimized otherwise.
+     GPU mode Standard when plugged in, Optimized otherwise. The G533QS has no MUX
+     switch, so G-Helper won't offer Ultimate.
    - **Armoury Crate:** remove it with ASUS's "Armoury Crate Uninstall Tool". Keep the
      "ASUS System Control Interface" driver, which G-Helper needs.
    - **Do not disturb:** Settings > System > Notifications > Turn on do not disturb
@@ -128,6 +134,15 @@ Window manager (GlazeWM + Zebar):
 - [ ] Caps + - / = resize; Caps + T flips split direction; Caps + Space floats a window;
       Caps + F toggles fullscreen; Caps + N opens WezTerm.
 - [ ] Steam, Epic, Discord, G-Helper and the NVIDIA App float.
+
+Graphics (no MUX switch on the G533QS):
+
+- [ ] In a game, the NVIDIA App overlay (Alt+Z) or Task Manager's GPU column shows
+      the RTX 3080, not the Radeon integrated GPU.
+- [ ] Optional, for an external monitor: find out which video port is wired to the
+      NVIDIA GPU. NVIDIA Control Panel > Display > *View system topology* shows which
+      displays the RTX 3080 drives. A monitor on that port skips Optimus, which
+      gives lower input lag.
 - [ ] Fortnite, Rocket League and Minecraft are left alone (no border, not tiled).
 - [ ] Hyper combos don't open Office or LinkedIn.
 
