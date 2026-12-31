@@ -178,9 +178,11 @@ Revisit Ghostty if an official Windows build ships.
 - Battery charge limit 80% (the laptop will be plugged in most of the time).
 - On AC power: Turbo performance mode. On battery: Silent or Balanced, plus Eco GPU mode for
   battery life.
-- GPU mode: use **Ultimate** (MUX, dGPU only) for gaming sessions if the model has a MUX switch.
-  It needs a reboot to switch, so it stays a manual choice. Otherwise use Optimized
-  (Advanced Optimus).
+- GPU mode: the laptop (2021 ROG Strix SCAR 15, G533QS-DS94) has **no MUX switch** and no
+  Advanced Optimus, so there is no Ultimate mode. Use Standard when plugged in and Optimized
+  on battery. The built-in screen always goes through the Radeon integrated GPU (Optimus),
+  so per-game GPU preferences are what keep games on the RTX 3080. For the lowest input lag,
+  play on an external monitor plugged into the port wired to the NVIDIA GPU.
 - G-Helper's settings live in its own config JSON. Have `windows_gaming` render that file so the
   setup can be rebuilt from the repo.
 
@@ -233,7 +235,9 @@ section.
 
 ## Open items
 
-- Exact ROG model, to confirm it has a MUX switch.
+- ~~Exact ROG model, to confirm it has a MUX switch.~~ G533QS-DS94 (2021 SCAR 15, Ryzen 9
+  5900HX, RTX 3080 Laptop, 16 GB RAM): no MUX switch. With 16 GB, WSL's default cap (half
+  the RAM) stays in place, because `autoMemoryReclaim` returns unused memory to games.
 - Whether Fortnite or Rocket League is played with a controller. If so, add a Steam Input /
   controller section; kanata only affects the keyboard.
 - Check every winget package ID before writing the DSC file.

@@ -379,7 +379,8 @@ function Show-SecurityStatus {
 function Show-ManualSteps {
     Write-Step 'Manual steps (once)'
     Write-Note '1. G-Helper: battery limit 80%; Turbo when plugged in, Silent on battery;'
-    Write-Note '   GPU mode Ultimate for long sessions (needs a reboot), Optimized otherwise.'
+    Write-Note '   GPU mode Standard when plugged in, Optimized otherwise. The G533QS has no MUX'
+    Write-Note '   switch, so there is no Ultimate mode; if G-Helper shows one, use it for gaming.'
     Write-Note '2. Remove Armoury Crate with ASUS''s "Armoury Crate Uninstall Tool" (it conflicts with'
     Write-Note '   G-Helper). Keep the "ASUS System Control Interface" driver.'
     Write-Note '3. Settings > System > Notifications > Turn on do not disturb automatically >'
