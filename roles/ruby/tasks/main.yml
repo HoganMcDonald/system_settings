@@ -5,7 +5,7 @@
 
 - name: Verify ruby is available
   shell: |
-    eval "$(devbox global shellenv)"
+    eval "$(devbox global shellenv --recompute)"
     ruby --version
   register: ruby_version
   changed_when: false

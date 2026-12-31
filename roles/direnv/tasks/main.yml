@@ -5,7 +5,7 @@
 
 - name: Verify direnv installation
   shell: |
-    eval "$(devbox global shellenv)"
+    eval "$(devbox global shellenv --recompute)"
     direnv version
   register: direnv_version
   changed_when: false

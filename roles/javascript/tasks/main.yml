@@ -10,7 +10,7 @@
 
 - name: Verify node is available
   shell: |
-    eval "$(devbox global shellenv)"
+    eval "$(devbox global shellenv --recompute)"
     node --version
   register: node_version
   changed_when: false
