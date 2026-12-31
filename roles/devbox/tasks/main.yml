@@ -25,12 +25,14 @@
     state: absent
   when: not devbox_check.stat.exists
 
+# The installer runs as root and can leave the binary at 0700 (root only), which
+# makes `devbox version` below fail with "Permission denied" on a fresh install.
+# Always fix the mode, not only when devbox was already there before this run.
 - name: Ensure devbox binary has correct permissions
   file:
     path: /usr/local/bin/devbox
     mode: '0755'
   become: yes
-  when: devbox_check.stat.exists and devbox_check.stat.mode != '0755'
 
 - name: Verify devbox installation
   command: devbox version
