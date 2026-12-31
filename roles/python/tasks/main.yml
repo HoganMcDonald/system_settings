@@ -5,7 +5,7 @@
 
 - name: Verify python is available
   shell: |
-    eval "$(devbox global shellenv)"
+    eval "$(devbox global shellenv --recompute)"
     python3 --version
   register: python_version
   changed_when: false

@@ -8,7 +8,7 @@
 
 - name: Verify lua is available
   shell: |
-    eval "$(devbox global shellenv)"
+    eval "$(devbox global shellenv --recompute)"
     lua -v
   register: lua_version
   changed_when: false

@@ -5,7 +5,7 @@
 
 - name: Verify neovim is available
   shell: |
-    eval "$(devbox global shellenv)"
+    eval "$(devbox global shellenv --recompute)"
     nvim --version | head -1
   register: nvim_version
   changed_when: false
