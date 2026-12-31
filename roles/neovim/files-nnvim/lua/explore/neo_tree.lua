@@ -46,7 +46,7 @@ return {
       },
       window = {
         width = 40,
-        mappings = { l = "open" },
+        mappings = { l = "open", h = "close_node" },
       },
     })
   end,
