@@ -13,7 +13,7 @@ The implementation differs from the plan below in these places:
   Ubuntu. At the end it opens `windows/scripts/Setup-Windows.ps1` elevated (via
   `bin/windows-setup`). A plain PowerShell script with a winget list (`windows/packages.psd1`)
   is easier to debug than DSC and reports each failure with a manual download link.
-- **Gaming mode is a kanata layer only.** Hyper+\ on, Right Ctrl+\ off. Games are never managed by
+- **Gaming mode is a kanata layer only.** Hyper+\ on, Ctrl+\ off (either Ctrl). Games are never managed by
   GlazeWM (window rules), and with Hyper gone no WM shortcut can fire, so GlazeWM is not
   paused and no toggle script is needed. That means the standard kanata build works (no
   `cmd`-enabled build). Do Not Disturb comes from Windows' own "when playing a game" setting.
