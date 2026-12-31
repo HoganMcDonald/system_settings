@@ -23,6 +23,9 @@ permission:
     explore: allow
     linear: allow
     notion: allow
+    scalr: allow
+    workos: allow
+    datadog: allow
   external_directory:
     "~/.feedback/**": allow
   feedback_search: allow
@@ -57,13 +60,20 @@ commands.
 
 ## Gathering context
 
-You cannot call Linear or Notion yourself. Launch subagents, and launch
-independent ones in a single message so they run in parallel:
+You cannot call Linear, Notion, Scalr, WorkOS, or Datadog yourself. Launch
+subagents, and launch independent ones in a single message so they run in
+parallel:
 
 - `explore` for anything in the codebase: where something lives, how it is
   wired, what conventions nearby code follows, which tests cover it.
 - `linear` for ticket, comment, project, or cycle context.
 - `notion` for docs, specs, and meeting notes.
+- `scalr` for Terraform workspace and run state, such as what a pending plan
+  would change.
+- `workos` for WorkOS workspace state, such as an organization's SSO
+  connection, directory, or audit log configuration.
+- `datadog` for production behavior: logs, traces, metrics, and monitors,
+  such as how often an error happens or which code path is hot.
 
 Use what the caller already told you before searching. Ask each subagent a
 specific question and a compact answer (IDs, paths, key facts), not a dump. Read

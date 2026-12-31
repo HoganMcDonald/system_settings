@@ -12,6 +12,9 @@
     "linear_*": "deny",
     "notion_*": "deny",
     "playwright_*": "deny",
+    "scalr_*": "deny",
+    "workos_*": "deny",
+    "datadog_*": "deny",
     "skill": {
       "morning": "deny"
     },
@@ -32,6 +35,16 @@
     "notion": {
       "type": "remote",
       "url": "https://mcp.notion.com/mcp",
+      "oauth": {}
+    },
+    "scalr": {
+      "type": "remote",
+      "url": "{file:~/.config/agents/scalr-mcp-url}",
+      "oauth": {}
+    },
+    "workos": {
+      "type": "remote",
+      "url": "https://mcp.workos.com/mcp",
       "oauth": {}
     },
     "playwright": {
