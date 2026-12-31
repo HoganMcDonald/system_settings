@@ -52,7 +52,7 @@ It elevates itself, installs WSL (rebooting and resuming by itself if Windows as
 | SketchyBar | Zebar |
 | Ghostty | WezTerm (no official Ghostty for Windows) |
 
-Gaming mode: **Caps Lock + \\** turns it on (Caps Lock becomes a plain Escape with no hold delay, Hyper and the Win key are off), **Right Ctrl + \\** turns it off. GlazeWM never touches game windows, and Steam, Epic, Discord and similar launchers float.
+Gaming mode: **Caps Lock + \\** turns it on (Caps Lock becomes a plain Escape with no hold delay, Hyper and the Win key are off), **Ctrl + \\** (either Ctrl) turns it off. GlazeWM never touches game windows, and Steam, Epic, Discord and similar launchers float.
 
 ## Usage
 

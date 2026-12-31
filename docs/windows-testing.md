@@ -120,7 +120,7 @@ Keyboard (kanata):
 - [ ] Holding Caps Lock + H/J/K/L moves focus between tiled windows.
 - [ ] Caps + \ turns gaming mode on: Caps Lock is an instant Escape, the Win key does
       nothing, and Caps + H no longer moves focus.
-- [ ] Right Ctrl + \ turns gaming mode off.
+- [ ] Left Ctrl + \ and Right Ctrl + \ each turn gaming mode off.
 - [ ] Caps + F5 reloads kanata and GlazeWM.
 - [ ] After a reboot, kanata runs without a console window (Task Scheduler >
       `\dotfiles\kanata`).
