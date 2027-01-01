@@ -4,3 +4,7 @@ kanata_hold_timeout: 200
 
 # What Caps Lock sends in gaming mode: immediately, with no tap/hold delay.
 kanata_game_caps: esc
+
+# Hyper + this key toggles the G-Helper window. Must not be used in
+# group_vars/all/keymap.yml.
+kanata_performance_key: p

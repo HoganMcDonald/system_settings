@@ -7,6 +7,9 @@
 #
 # roles/aerospace/files/aerospace.toml is still hand-written;
 # roles/windows_wm/tests/test_keymap.py fails if it drifts from this file.
+#
+# Also taken on Windows, by G-Helper: o (stats overlay) and p (its window, see
+# roles/windows_keyboard).
 keymap:
   focus:
     left: h

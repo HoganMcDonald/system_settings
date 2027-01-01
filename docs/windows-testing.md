@@ -121,6 +121,7 @@ Keyboard (kanata):
       nothing, and Caps + H no longer moves focus.
 - [ ] Left Ctrl + \ and Right Ctrl + \ each turn gaming mode off.
 - [ ] Caps + F5 reloads kanata and GlazeWM.
+- [ ] With G-Helper running, Caps + P toggles its window and Caps + O its stats overlay.
 - [ ] After a reboot, kanata runs without a console window (Task Scheduler >
       `\dotfiles\kanata`).
 - [ ] If the keyboard ever gets stuck: hold Left Ctrl + Space + Escape to quit kanata.
