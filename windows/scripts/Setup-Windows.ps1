@@ -80,8 +80,9 @@ function Install-Packages {
             Write-Note "$($package.Name): already installed"
             continue
         }
-        Write-Note "$($package.Name): installing ($($package.Id))"
-        & winget install --id $package.Id --exact --source winget --silent `
+        $source = if ($package.Source) { $package.Source } else { 'winget' }
+        Write-Note "$($package.Name): installing ($($package.Id) from $source)"
+        & winget install --id $package.Id --exact --source $source --silent `
             --accept-package-agreements --accept-source-agreements --disable-interactivity
         # -1978335189 = APPINSTALLER_CLI_ERROR_UPDATE_NOT_APPLICABLE (already current)
         if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne -1978335189) {
@@ -392,8 +393,6 @@ function Show-ManualSteps {
     Write-Note '   "When playing a game".'
     Write-Note '4. Sign out and back in (mouse settings), and reboot once (GPU scheduling).'
     Write-Note '5. After installing or first launching a game: bin/windows-setup -OnlyGamePreferences'
-    Write-Note '6. NVIDIA App (GPU driver, overlay, recording) is not in winget. If it is not'
-    Write-Note '   installed yet: https://www.nvidia.com/en-us/software/nvidia-app/'
 }
 
 # -------------------------------------------------------------------- main --
