@@ -135,6 +135,11 @@ Window manager (GlazeWM + Zebar):
       Caps + F toggles fullscreen; Caps + N opens WezTerm.
 - [ ] Steam, Epic, Discord, G-Helper and the NVIDIA App float.
 
+Desktop:
+
+- [ ] The wallpaper is Friedrich's *Two Men Contemplating the Moon*, filling the screen.
+      A second `bin/bootstrap windows_desktop` reports no change.
+
 Graphics (no MUX switch on the G533QS):
 
 - [ ] In a game, the NVIDIA App overlay (Alt+Z) or Task Manager's GPU column shows

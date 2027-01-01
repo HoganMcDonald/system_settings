@@ -184,6 +184,7 @@ It also provisions a Windows gaming laptop: the dev roles run in WSL2 (Ubuntu), 
 - `windows_wm`: GlazeWM `config.yaml` from `group_vars/all/keymap.yml`; game processes and `UnrealWindow` are `ignore`d, launchers float; Zebar uses its default widget
 - `windows_terminal`: WezTerm (`~/.wezterm.lua`) mirroring the Ghostty config, default domain `WSL:<distro>`
 - `windows_gaming`: `.wslconfig` (autoMemoryReclaim, sparse VHD)
+- `windows_desktop`: copies `files/wallpaper.jpg` (Friedrich, *Two Men Contemplating the Moon*, the Met, public domain) to `%LOCALAPPDATA%\dotfiles\wallpapers` and applies it unelevated via `windows/scripts/Set-Wallpaper.ps1` (prints `changed`/`unchanged`; `-Force` when the image file changed). Override with `windows_wallpaper_src` / `windows_wallpaper_style`. Only add wallpapers that are public domain or CC0 (the repo is public)
 - `windows/scripts/Setup-Windows.ps1` (elevated, via `bin/windows-setup`): winget apps from `windows/packages.psd1`, kanata download from GitHub releases, `\dotfiles\` logon tasks (kanata elevated via `conhost --headless`, GlazeWM), registry tweaks, Defender exclusion for the WSL disk, per-game GPU preference, Secure Boot/TPM/IOMMU report. Keep it ASCII-only (Windows PowerShell 5.1 reads BOM-less files as ANSI)
 
 ### zsh
