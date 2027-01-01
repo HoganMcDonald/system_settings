@@ -9,7 +9,7 @@
         @{ Name = 'Discord';             Id = 'Discord.Discord';              ManualUrl = 'https://discord.com/download' }
 
         # Laptop and GPU
-        @{ Name = 'NVIDIA App';          Id = 'Nvidia.NVIDIAApp';             ManualUrl = 'https://www.nvidia.com/en-us/software/nvidia-app/' }
+        # NVIDIA App is not in winget; Setup-Windows.ps1 lists it as a manual step.
         @{ Name = 'G-Helper';            Id = 'seerge.g-helper';              ManualUrl = 'https://github.com/seerge/g-helper/releases' }
         @{ Name = 'HWiNFO';              Id = 'REALiX.HWiNFO';                ManualUrl = 'https://www.hwinfo.com/download/' }
 
