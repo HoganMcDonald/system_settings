@@ -64,3 +64,6 @@
 [rerere]
 	enabled = true
 	autoUpdate = true
+# HTTPS remotes use the gh login (the Windows installer clones over HTTPS).
+[credential "https://github.com"]
+	helper = !gh auth git-credential
