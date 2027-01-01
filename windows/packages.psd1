@@ -1,5 +1,6 @@
 # Windows apps installed by Setup-Windows.ps1 with winget.
-# Id is the winget package id. ManualUrl is printed if winget cannot install it.
+# Id is the winget package id. Source is optional: 'winget' (default) or
+# 'msstore' for apps only in the Microsoft Store. ManualUrl is printed if winget cannot install it.
 @{
     Packages = @(
         # Games and chat
@@ -9,7 +10,7 @@
         @{ Name = 'Discord';             Id = 'Discord.Discord';              ManualUrl = 'https://discord.com/download' }
 
         # Laptop and GPU
-        # NVIDIA App is not in winget; Setup-Windows.ps1 lists it as a manual step.
+        @{ Name = 'NVIDIA App';          Id = 'XP8CLZL93F5Z4P'; Source = 'msstore'; ManualUrl = 'https://www.nvidia.com/en-us/software/nvidia-app/' }
         @{ Name = 'G-Helper';            Id = 'seerge.g-helper';              ManualUrl = 'https://github.com/seerge/g-helper/releases' }
         @{ Name = 'HWiNFO';              Id = 'REALiX.HWiNFO';                ManualUrl = 'https://www.hwinfo.com/download/' }
 
