@@ -108,5 +108,6 @@
       "**Org-specific CLIs**: None configured",
       "routine under /Users/hoganmcdonald/my_game/ prefix: cargo, git, gh operations scoped to this repo"
     ]
-  }
+  },
+  "theme": "auto"
 }
