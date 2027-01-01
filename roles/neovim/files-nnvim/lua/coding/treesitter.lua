@@ -1,44 +1,7 @@
 local autocmd = require("lib.autocmd")
 local pack = require("lib.pack")
 
-local parsers = {
-  "bash",
-  "c",
-  "css",
-  "diff",
-  "dockerfile",
-  "git_config",
-  "git_rebase",
-  "gitcommit",
-  "gitignore",
-  "hcl",
-  "html",
-  "javascript",
-  "jsdoc",
-  "json",
-  "json5",
-  "lua",
-  "luadoc",
-  "luap",
-  "markdown",
-  "markdown_inline",
-  "nix",
-  "printf",
-  "python",
-  "query",
-  "regex",
-  "ruby",
-  "rust",
-  "sql",
-  "terraform",
-  "toml",
-  "tsx",
-  "typescript",
-  "vim",
-  "vimdoc",
-  "xml",
-  "yaml",
-}
+local parsers = require("lib.parsers")
 
 ---Buffer-local motions, matching the main config.
 ---@type table<string, table<string, string>>

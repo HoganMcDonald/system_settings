@@ -45,7 +45,7 @@ local unmanaged_servers = {
 }
 
 ---Tools that are not installed as a side effect of the server list.
-local tools = { "prettier", "shfmt", "sqlfluff", "stylua", "tsgo" }
+local tools = require("lib.mason_tools")
 
 local prettier_filetypes = {
   "css",

@@ -57,6 +57,38 @@
     dest: "{{ config }}/nvim/.env"
     mode: "0600" # Ensure only the user has access to the .env file
 
+# Without this, plugins, language servers and parsers only arrive the first
+# time each editor is opened (and the agents role can't find detritus.nvim).
+#
+# The first launch installs LazyVim's plugins at their latest versions and
+# rewrites lazy-lock.json (symlinked into this repo), so put the committed pins
+# back before restoring to them.
+- name: Install nvim plugins at their locked versions
+  shell: |
+    set -e
+    eval "$(devbox global shellenv --recompute)"
+    lock="{{ dotfiles_home }}/roles/neovim/files/lazy-lock.json"
+    pins="$(mktemp)"
+    cp "$lock" "$pins"
+    trap 'cp "$pins" "$lock"; rm -f "$pins"' EXIT
+    nvim --headless +qa
+    cp "$pins" "$lock"
+    nvim --headless "+Lazy! restore" +qa
+    # Lazy exits 0 even when it fails. It has just written the installed commits
+    # to the lockfile, so compare those with the pins.
+    diff <(jq -S 'map_values(.commit)' "$pins") <(jq -S 'map_values(.commit)' "$lock")
+  args:
+    executable: /bin/bash
+  changed_when: false
+
+- name: Install nnvim plugins, language servers and parsers
+  shell: |
+    eval "$(devbox global shellenv --recompute)"
+    export PATH="$HOME/.cargo/bin:$PATH"
+    "$HOME/.local/bin/nnvim" --headless -c "lua require('lib.install').run()"
+  register: nnvim_install
+  changed_when: "'installed=0' not in nnvim_install.stdout"
+
 - name: Record role in lockfile
   command: "{{ playbook_dir }}/bin/lock-role {{ ansible_role_name }}"
   changed_when: false

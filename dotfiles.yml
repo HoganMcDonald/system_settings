@@ -57,12 +57,6 @@
     - role: mycli
       tags:
         - mycli
-    - role: agents
-      tags:
-        - agents
-    - role: neovim
-      tags:
-        - neovim
     - role: helix
       tags:
         - helix
@@ -91,6 +85,18 @@
     - role: rust
       tags:
         - rust
+
+    # ====================
+    #   Editor and agents
+    # ====================
+    # After the languages: some language servers are built with cargo or npm.
+    - role: neovim
+      tags:
+        - neovim
+    # After neovim: registers the MCP server from the detritus.nvim plugin.
+    - role: agents
+      tags:
+        - agents
 
 - name: macOS desktop
   hosts: platform_macos
@@ -146,7 +152,12 @@
   hosts: platform_wsl
   gather_facts: false
   roles:
-    # Each depends on windows_base (Windows paths, scripts, win32yank).
+    # The others depend on windows_base (Windows paths, scripts, win32yank). It is
+    # listed so `dotfiles` tracks it; bin/bootstrap then runs the elevated setup.
+    - role: windows_base
+      tags:
+        - windows
+        - windows_base
     - role: windows_terminal
       tags:
         - windows
