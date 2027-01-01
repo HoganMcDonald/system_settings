@@ -22,6 +22,7 @@
 ;; Ctrl+Alt+Shift+o is G-Helper's default shortcut for its stats overlay.
 ;;
 ;; Hyper + F5 reloads this file (and GlazeWM's config, which binds the same keys).
+;; It works in gaming mode too, and turns it off.
 ;;
 ;; Emergency exit (kanata built-in): hold Left Ctrl + Space + Escape.
 
@@ -53,6 +54,8 @@
     ((base-layer game)) @game-off break
     () @game-on break
   )
+  ;; Hyper + F5 from gaming mode: turns it off too, since a reload starts in base.
+  game-reload (multi (release-key {{ kanata_game_caps }}) lctl lalt lsft f17 f21 f5 lrld)
   game-caps (multi {{ kanata_game_caps }} (layer-while-held game-caps))
   performance (unmod (lalt) f12)
 )
@@ -71,5 +74,5 @@
 
 ;; Gaming mode with Caps held.
 (deflayer game-caps
-  _ @game-toggle XX f5 {{ kanata_performance_key }}
+  _ @game-toggle XX @game-reload {{ kanata_performance_key }}
 )
