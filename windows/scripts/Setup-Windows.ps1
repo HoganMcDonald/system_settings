@@ -209,7 +209,12 @@ function Register-StartupTasks {
 
     $glaze = Find-GlazeWM
     if ($glaze) {
-        Register-LogonTask -Name 'glazewm' -Execute $glaze
+        # GlazeWM's manifest asks for uiAccess, which Task Scheduler can't grant when
+        # it starts the exe directly (0x800702E4, elevation required). 'start' goes
+        # through the shell, which can, and keeps GlazeWM unelevated.
+        Register-LogonTask -Name 'glazewm' `
+            -Execute (Join-Path $env:SystemRoot 'System32\conhost.exe') `
+            -Arguments "--headless cmd.exe /c start `"`" `"$glaze`""
     }
     else {
         Add-Problem 'GlazeWM not found, so it was not added to logon.'
