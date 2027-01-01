@@ -27,8 +27,13 @@ export DOTFILES_SETUP_ARGS="$*"
 export WSLENV="${WSLENV:+$WSLENV:}DOTFILES_SETUP_SCRIPT:DOTFILES_SETUP_ARGS"
 
 echo "Opening the Windows setup in a new elevated window (accept the UAC prompt)..."
-powershell.exe -NoProfile -NonInteractive -Command '
+if ! powershell.exe -NoProfile -NonInteractive -Command '
   $arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$env:DOTFILES_SETUP_SCRIPT`" $env:DOTFILES_SETUP_ARGS"
-  Start-Process powershell.exe -Verb RunAs -Wait -ArgumentList $arguments
-'
-echo "Windows setup window closed."
+  $ErrorActionPreference = "Stop"
+  $setup = Start-Process powershell.exe -Verb RunAs -Wait -PassThru -ArgumentList $arguments
+  exit $setup.ExitCode
+'; then
+  echo "windows-setup: finished with problems (or the UAC prompt was declined)." >&2
+  exit 1
+fi
+echo "Windows setup finished."
