@@ -91,6 +91,5 @@
     state: link
     force: yes
 
-- name: Record role in lockfile
-  command: "{{ playbook_dir }}/bin/lock-role {{ ansible_role_name }}"
-  changed_when: false
+# Not recorded in the lockfile here: bin/bootstrap does that once the elevated
+# setup, which applies the files copied above, has succeeded.

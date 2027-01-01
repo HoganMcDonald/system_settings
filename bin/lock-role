@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
 # Updates a single role's entry in the lockfile.
 # Called by Ansible at the end of each successful role run.
+# `lock-role --hash <role>` only prints the role's current hash.
 set -e
+
+hash_only=false
+if [ "$1" = "--hash" ]; then
+  hash_only=true
+  shift
+fi
 
 role="${1:?Usage: lock-role <role-name>}"
 role=$(echo "$role" | tr '[:upper:]' '[:lower:]')
@@ -9,17 +16,26 @@ role=$(echo "$role" | tr '[:upper:]' '[:lower:]')
 DOTFILES_REPO="$(cd "$(dirname "$0")/.." && pwd)"
 LOCK_FILE="$HOME/.dotfiles/lock.json"
 
-mkdir -p "$HOME/.dotfiles"
+paths=("roles/$role/")
+# windows_base installs the scripts and app list kept in windows/.
+if [ "$role" = "windows_base" ]; then
+  paths+=("windows/")
+fi
 
-hash=$(git -C "$DOTFILES_REPO" log -1 --format="%H" -- "roles/$role/" 2>/dev/null)
+hash=$(git -C "$DOTFILES_REPO" log -1 --format="%H" -- "${paths[@]}" 2>/dev/null)
+if $hash_only; then
+  echo "$hash"
+  exit 0
+fi
 if [ -z "$hash" ]; then
   exit 0
 fi
 
+mkdir -p "$HOME/.dotfiles"
 if [ ! -f "$LOCK_FILE" ]; then
   printf '{"timestamp":"","roles":{}}\n' > "$LOCK_FILE"
 fi
 
 tmp=$(mktemp)
-jq --arg r "$role" --arg h "$hash" '.roles[$r] = $h' "$LOCK_FILE" > "$tmp"
+jq --arg r "$role" --arg h "$hash" '.roles[$r] = $h | .timestamp = (now | todate)' "$LOCK_FILE" > "$tmp"
 mv "$tmp" "$LOCK_FILE"

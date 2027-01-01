@@ -39,8 +39,7 @@ _list_roles() {
 }
 
 _role_hash() {
-  local role="$1"
-  git -C "$DOTFILES_REPO" log -1 --format="%H" -- "roles/$role/" 2>/dev/null
+  "$DOTFILES_REPO/bin/lock-role" --hash "$1"
 }
 
 _locked_hash() {
@@ -161,7 +160,7 @@ cmd_apply() {
   local tag="${1:-}"
 
   echo "==> Pulling latest changes..."
-  git -C "$DOTFILES_REPO" pull
+  git -C "$DOTFILES_REPO" pull --autostash
 
   echo ""
   cmd_status
@@ -203,7 +202,7 @@ cmd_apply() {
 
 cmd_sync() {
   echo "==> Pulling..."
-  git -C "$DOTFILES_REPO" pull
+  git -C "$DOTFILES_REPO" pull --autostash
 
   echo "==> Pushing..."
   git -C "$DOTFILES_REPO" push
