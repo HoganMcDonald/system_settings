@@ -9,12 +9,13 @@
         @{ Name = 'Minecraft Launcher';  Id = 'Mojang.MinecraftLauncher';     ManualUrl = 'https://www.minecraft.net/download' }
         @{ Name = 'Discord';             Id = 'Discord.Discord';              ManualUrl = 'https://discord.com/download' }
 
-        # Browsers and work apps (same as roles/browsers and roles/apps on the Mac;
-        # OrbStack is macOS-only and Brain.fm has no Windows package)
+        # Browsers and work apps: roles/browsers and roles/apps on the Mac, plus
+        # 1Password (OrbStack is macOS-only and Brain.fm has no Windows package)
         @{ Name = 'Zen Browser';         Id = 'Zen-Team.Zen-Browser';         ManualUrl = 'https://zen-browser.app/download/' }
         @{ Name = 'Brave';               Id = 'Brave.Brave';                  ManualUrl = 'https://brave.com/download/' }
         @{ Name = 'Linear';              Id = 'LinearOrbit.Linear';           ManualUrl = 'https://linear.app/download' }
         @{ Name = 'Figma';               Id = 'Figma.Figma';                  ManualUrl = 'https://www.figma.com/downloads/' }
+        @{ Name = '1Password';           Id = 'AgileBits.1Password';          ManualUrl = 'https://1password.com/downloads/windows/' }
         @{ Name = 'Notion';              Id = 'Notion.Notion';                ManualUrl = 'https://www.notion.com/desktop' }
 
         # Laptop and GPU
