@@ -43,8 +43,8 @@ Not tested, so watch for problems here:
 - Whether the OpenCode and tuicr Homebrew taps have Linux builds. If they don't, those
   tasks warn and the run carries on.
 - GlazeWM key names `oem_minus`/`oem_plus` (Hyper + - / =) and the `lwin+tab` binding.
-- The winget package IDs in `windows/packages.psd1`, especially `Nvidia.NVIDIAApp`
-  and `DEVCOM.JetBrainsMonoNerdFont`. A failed ID is listed at the end with a download link.
+- The winget package IDs in `windows/packages.psd1` (on the laptop, everything but the
+  NVIDIA App installed; the NVIDIA App isn't in winget and is now a manual step). A failed ID is listed at the end with a download link.
 
 ## 1. Before you start
 
