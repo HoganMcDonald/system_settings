@@ -133,6 +133,11 @@ class GlazeWMMatchesKeymap(unittest.TestCase):
         for game in ("FortniteClient-Win64-Shipping", "RocketLeague", "javaw"):
             self.assertIn(game, processes)
 
+    def test_launchers_tile(self):
+        floating = next(r for r in self.config["window_rules"] if r["commands"] == ["set-floating --centered"])
+        whole_apps = {m["window_process"]["equals"] for m in floating["match"] if "window_title" not in m}
+        self.assertEqual(whole_apps, {"GHelper", "ghelper"})
+
 
 class KanataConfig(unittest.TestCase):
     def test_g_helper_keys_are_free(self):

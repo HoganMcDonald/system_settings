@@ -135,7 +135,7 @@ Window manager (GlazeWM + Zebar):
 - [ ] Caps + M / R / G / W enter move / resize / join / workspace mode; Escape leaves.
 - [ ] Caps + - / = resize; Caps + T flips split direction; Caps + Space floats a window;
       Caps + F toggles fullscreen; Caps + N opens WezTerm.
-- [ ] Steam, Epic, Discord, G-Helper and the NVIDIA App float.
+- [ ] Steam, Epic, Discord and the NVIDIA App tile; G-Helper and Steam's Friends window float.
 
 Desktop:
 
