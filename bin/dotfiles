@@ -18,9 +18,24 @@ _require_jq() {
   fi
 }
 
+# Same platform names as the group_by in dotfiles.yml.
+_platform() {
+  if [ "$(uname -s)" = "Darwin" ]; then
+    echo macos
+  elif grep -qi microsoft /proc/sys/kernel/osrelease 2>/dev/null; then
+    echo wsl
+  else
+    echo linux
+  fi
+}
+
+# Roles from the plays that run on this machine: shared plays (hosts: local)
+# and this platform's own (hosts: platform_<name>).
 _list_roles() {
-  awk '$1 == "-" && $2 == "role:" { print tolower($3) }' \
-    "$DOTFILES_REPO/dotfiles.yml" | sort -u
+  awk -v platform="platform_$(_platform)" '
+    $1 == "hosts:" { active = ($2 == "local" || $2 == platform) }
+    active && $1 == "-" && $2 == "role:" { print tolower($3) }
+  ' "$DOTFILES_REPO/dotfiles.yml" | sort -u
 }
 
 _role_hash() {
