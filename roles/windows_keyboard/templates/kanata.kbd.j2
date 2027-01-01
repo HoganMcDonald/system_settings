@@ -7,8 +7,8 @@
 ;;                      Ctrl+Alt+Shift+<key> (group_vars/all/keymap.yml).
 ;;
 ;; Gaming mode (the `game` layer):
-;;   Hyper + \          turn gaming mode on
-;;   Ctrl + \           turn gaming mode off (either Ctrl)
+;;   Caps Lock + \      turn gaming mode on or off. Turning it off also sends one
+;;                      {{ kanata_game_caps }}, because Caps Lock doesn't wait to see what follows.
 ;;   In gaming mode Caps Lock sends {{ kanata_game_caps }} straight away (no tap/hold
 ;;   delay), Hyper is gone (so no window-manager shortcut can fire mid-game)
 ;;   and the Windows key is disabled.
@@ -43,11 +43,18 @@
   ;; Holding Caps holds Ctrl+Alt+Shift and the `hyper` layer (for Hyper + \).
   hyper (multi lctl lalt lsft (layer-while-held hyper))
   caps  (tap-hold-press $tap-timeout $hold-timeout esc @hyper)
-  ;; Hyper already holds Ctrl+Alt+Shift here; below, only Ctrl is held.
-  game-on  (multi f18 f22 (layer-switch game))
+  ;; Both name the modifiers themselves, since in gaming mode Caps holds none.
+  ;; Plain keys, not C-A-S-f17: a chord right before layer-switch is never sent.
+  ;; Caps's own key is released first, or Ctrl+Shift+Esc opens Task Manager.
+  game-on  (multi lctl lalt lsft f18 f22 (layer-switch game))
+  game-off (multi (release-key {{ kanata_game_caps }}) lctl lalt lsft f17 f21 (layer-switch base))
+  ;; Asks which mode is on, so tapping \ repeatedly while holding Caps toggles too.
+  game-toggle (switch
+    ((base-layer game)) @game-off break
+    () @game-on break
+  )
+  game-caps (multi {{ kanata_game_caps }} (layer-while-held game-caps))
   performance (unmod (lalt) f12)
-  ;; Plain keys, not A-S-f17: a chord right before layer-switch is never sent.
-  game-off (fork \ (multi lalt lsft f17 f21 (layer-switch base)) (lctl rctl))
 )
 
 (deflayer base
@@ -55,9 +62,14 @@
 )
 
 (deflayer hyper
-  _ @game-on _ (multi lrld f5) @performance
+  _ @game-toggle _ (multi lrld f5) @performance
 )
 
 (deflayer game
-  {{ kanata_game_caps }} @game-off XX f5 {{ kanata_performance_key }}
+  @game-caps \ XX f5 {{ kanata_performance_key }}
+)
+
+;; Gaming mode with Caps held.
+(deflayer game-caps
+  _ @game-toggle XX f5 {{ kanata_performance_key }}
 )
