@@ -120,6 +120,17 @@ binding_modes:
       - commands: ['wm-disable-binding-mode --name workspace']
         bindings: ['escape']
 
+  # Gaming mode: kanata presses F22 / F21 when it turns on / off. The bar shows
+  # the active mode, and no other shortcut works in it. Hyper+F5 also leaves it,
+  # in case kanata restarted while gaming mode was on.
+  - name: 'game'
+    display_name: 'GAMING'
+    keybindings:
+      - commands: ['wm-disable-binding-mode --name game']
+        bindings: ['ctrl+alt+shift+f21']
+      - commands: ['wm-disable-binding-mode --name game', 'wm-reload-config']
+        bindings: ['{{ hyper("f5") }}']
+
 keybindings:
   # Focus
   - commands: ['focus --direction left']
@@ -140,6 +151,9 @@ keybindings:
     bindings: ['{{ hyper(keymap.modes.join) }}']
   - commands: ['wm-enable-binding-mode --name workspace']
     bindings: ['{{ hyper(keymap.modes.workspace) }}']
+
+  - commands: ['wm-enable-binding-mode --name game']
+    bindings: ['ctrl+alt+shift+f22']
 
   # Resize (AeroSpace: resize smart -50 / +50)
   - commands: ['resize --width -3%']
