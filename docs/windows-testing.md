@@ -120,6 +120,7 @@ Keyboard (kanata):
 - [ ] Caps + \ turns gaming mode on: Caps Lock is an instant Escape, the Win key does
       nothing, and Caps + H no longer moves focus.
 - [ ] Left Ctrl + \ and Right Ctrl + \ each turn gaming mode off.
+- [ ] With G-Helper running, gaming mode on switches it to Turbo, and off to Balanced.
 - [ ] Caps + F5 reloads kanata and GlazeWM.
 - [ ] With G-Helper running, Caps + P toggles its window and Caps + O its stats overlay.
 - [ ] After a reboot, kanata runs without a console window (Task Scheduler >
