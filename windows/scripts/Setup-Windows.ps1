@@ -324,6 +324,27 @@ function Get-GameExecutables {
         catch { }
     }
 
+    # Steam: every fully installed game in every library folder.
+    $steam = (Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).SteamPath
+    $libraryFile = if ($steam) { Join-Path $steam 'steamapps\libraryfolders.vdf' }
+    if ($libraryFile -and (Test-Path $libraryFile)) {
+        $libraries = [regex]::Matches((Get-Content $libraryFile -Raw), '"path"\s+"([^"]+)"') |
+            ForEach-Object { $_.Groups[1].Value -replace '\\\\', '\' }
+        foreach ($library in $libraries) {
+            $manifestFiles = Get-ChildItem (Join-Path $library 'steamapps') -Filter 'appmanifest_*.acf' -ErrorAction SilentlyContinue
+            foreach ($file in $manifestFiles) {
+                $manifest = Get-Content $file.FullName -Raw
+                $state = [int][regex]::Match($manifest, '"StateFlags"\s+"(\d+)"').Groups[1].Value
+                $folder = [regex]::Match($manifest, '"installdir"\s+"([^"]+)"').Groups[1].Value
+                # StateFlags bit 4 = fully installed.
+                if (-not ($state -band 4) -or -not $folder -or $folder -eq 'Steamworks Shared') { continue }
+                Get-ChildItem (Join-Path $library "steamapps\common\$folder") -Recurse -Depth 4 -Filter *.exe -ErrorAction SilentlyContinue |
+                    Where-Object { $_.FullName -notmatch 'CrashHandler|CrashReport|redist|DXSETUP|dotnet|unins|EasyAntiCheat|BattlEye' } |
+                    ForEach-Object { $exes.Add($_.FullName) }
+            }
+        }
+    }
+
     # Minecraft Java: the launcher downloads its own Java runtime.
     $roots = @(
         (Join-Path ${env:ProgramFiles(x86)} 'Minecraft Launcher\runtime'),
