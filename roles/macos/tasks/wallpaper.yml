@@ -5,5 +5,5 @@
       - -e
       - tell application "System Events" to set picture of every desktop to POSIX file "{{ macos_wallpaper_path }}"
   vars:
-    macos_wallpaper_path: "{{ DesktopScreenSaver_BackGroundImage | default(role_path ~ '/files/wallpaper.jpg') }}"
+    macos_wallpaper_path: "{{ DesktopScreenSaver_BackGroundImage | default(wallpaper) }}"
   changed_when: false
