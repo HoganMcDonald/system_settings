@@ -238,6 +238,31 @@ function Start-DesktopTools {
 }
 
 # ------------------------------------------------------------------ tweaks --
+# The API changes the running taskbar but isn't saved right away; the registry
+# value is what Explorer reads when it starts. So set both.
+function Set-TaskbarAutoHide {
+    Add-Type -Namespace Dotfiles -Name Taskbar -MemberDefinition @'
+[StructLayout(LayoutKind.Sequential)]
+public struct AppBarData {
+    public int cbSize; public IntPtr hWnd; public uint uCallbackMessage; public uint uEdge;
+    public int left, top, right, bottom; public IntPtr lParam;
+}
+[DllImport("shell32.dll")]
+public static extern UIntPtr SHAppBarMessage(uint message, ref AppBarData data);
+'@ -ErrorAction SilentlyContinue
+    $data = New-Object Dotfiles.Taskbar+AppBarData
+    $data.cbSize = [Runtime.InteropServices.Marshal]::SizeOf($data)
+    $data.lParam = [IntPtr]1    # ABS_AUTOHIDE
+    [void][Dotfiles.Taskbar]::SHAppBarMessage(0xA, [ref]$data)    # ABM_SETSTATE
+
+    $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StuckRects3'
+    $settings = (Get-ItemProperty $key -ErrorAction SilentlyContinue).Settings
+    if ($settings) {
+        $settings[8] = $settings[8] -bor 1    # bit 1 = auto-hide
+        Set-RegistryValue $key 'Settings' $settings 'Binary'
+    }
+}
+
 function Set-WindowsTweaks {
     Write-Step 'Applying Windows settings'
 
@@ -253,6 +278,9 @@ public static extern bool SystemParametersInfo(uint action, uint param, int[] vp
     # SPI_SETMOUSE (0x4), SPIF_UPDATEINIFILE | SPIF_SENDCHANGE (0x3)
     [void][Dotfiles.Native]::SystemParametersInfo(0x4, 0, [int[]](0, 0, 0), 0x3)
     Write-Note 'mouse acceleration off'
+
+    Set-TaskbarAutoHide
+    Write-Note 'taskbar hides until the mouse reaches the bottom edge'
 
     # Game Mode on, Game Bar background capture off (NVIDIA App records instead).
     Set-RegistryValue 'HKCU:\Software\Microsoft\GameBar' 'AutoGameModeEnabled' 1
