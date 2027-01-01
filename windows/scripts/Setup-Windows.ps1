@@ -282,6 +282,11 @@ public static extern bool SystemParametersInfo(uint action, uint param, int[] vp
     Set-TaskbarAutoHide
     Write-Note 'taskbar hides until the mouse reaches the bottom edge'
 
+    # {645FF040-...} is the Recycle Bin; 1 = hidden.
+    Set-RegistryValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel' `
+        '{645FF040-5081-101B-9F08-00AA002F954E}' 1
+    Write-Note 'Recycle Bin hidden from the desktop'
+
     # Game Mode on, Game Bar background capture off (NVIDIA App records instead).
     Set-RegistryValue 'HKCU:\Software\Microsoft\GameBar' 'AutoGameModeEnabled' 1
     Set-RegistryValue 'HKCU:\Software\Microsoft\GameBar' 'AllowAutoGameMode' 1
