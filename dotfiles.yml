@@ -163,3 +163,7 @@
       tags:
         - windows
         - windows_gaming
+    - role: windows_desktop
+      tags:
+        - windows
+        - windows_desktop

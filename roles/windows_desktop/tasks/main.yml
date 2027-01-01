@@ -1,0 +1,35 @@
+- name: Create the Windows wallpaper directory
+  file:
+    path: "{{ windows_dotfiles }}/wallpapers"
+    state: directory
+
+- name: Copy the wallpaper
+  copy:
+    src: "{{ windows_wallpaper_src }}"
+    dest: "{{ windows_dotfiles }}/wallpapers/wallpaper.jpg"
+  register: windows_wallpaper_copy
+
+# Runs as the signed-in user (no elevation): the wallpaper is a per-user setting.
+# -Force re-applies it when the image changed but the path didn't.
+- name: Set the desktop wallpaper
+  command:
+    argv:
+      - powershell.exe
+      - -NoProfile
+      - -NonInteractive
+      - -ExecutionPolicy
+      - Bypass
+      - -File
+      - "{{ windows_dotfiles_win }}\\scripts\\Set-Wallpaper.ps1"
+      - -Path
+      - "{{ windows_dotfiles_win }}\\wallpapers\\wallpaper.jpg"
+      - -Style
+      - "{{ windows_wallpaper_style }}"
+      - "{{ '-Force' if windows_wallpaper_copy.changed else '-NoForce' }}"
+    chdir: /mnt/c
+  register: windows_wallpaper_set
+  changed_when: "(windows_wallpaper_set.stdout | trim) == 'changed'"
+
+- name: Record role in lockfile
+  command: "{{ playbook_dir }}/bin/lock-role {{ ansible_role_name }}"
+  changed_when: false
