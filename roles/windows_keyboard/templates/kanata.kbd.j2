@@ -13,7 +13,9 @@
 ;;   delay), Hyper is gone (so no window-manager shortcut can fire mid-game)
 ;;   and the Windows key is disabled.
 ;;   Turning it on also puts G-Helper in Turbo, and off in Balanced, through its
-;;   shortcuts Ctrl+Alt+Shift+F18 and F17 (ignored if G-Helper isn't running).
+;;   shortcuts Ctrl+Alt+Shift+F18 and F17 (ignored if G-Helper isn't running),
+;;   and sends Ctrl+Alt+Shift+F22 / F21 to GlazeWM, whose `game` binding mode
+;;   makes the status bar show GAMING.
 ;;
 ;; Hyper + {{ kanata_performance_key }} toggles the G-Helper window (performance modes, power limits,
 ;; fans) by sending its own shortcut, Ctrl+Shift+F12. Hyper + o needs nothing here:
@@ -42,9 +44,10 @@
   hyper (multi lctl lalt lsft (layer-while-held hyper))
   caps  (tap-hold-press $tap-timeout $hold-timeout esc @hyper)
   ;; Hyper already holds Ctrl+Alt+Shift here; below, only Ctrl is held.
-  game-on  (multi f18 (layer-switch game))
+  game-on  (multi f18 f22 (layer-switch game))
   performance (unmod (lalt) f12)
-  game-off (fork \ (multi A-S-f17 (layer-switch base)) (lctl rctl))
+  ;; Plain keys, not A-S-f17: a chord right before layer-switch is never sent.
+  game-off (fork \ (multi lalt lsft f17 f21 (layer-switch base)) (lctl rctl))
 )
 
 (deflayer base

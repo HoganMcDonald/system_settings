@@ -107,10 +107,22 @@ class GlazeWMMatchesKeymap(unittest.TestCase):
 
     def test_modes_exist_and_escape(self):
         modes = {m["name"]: m for m in self.config["binding_modes"]}
-        self.assertEqual(set(modes), set(KEYMAP["modes"]))
-        for name, mode in modes.items():
+        self.assertEqual(set(modes), set(KEYMAP["modes"]) | {"game"})
+        for name in KEYMAP["modes"]:
+            mode = modes[name]
             exits = [e for e in mode["keybindings"] if "escape" in e["bindings"]]
             self.assertEqual(exits[0]["commands"], [f"wm-disable-binding-mode --name {name}"])
+
+    def test_gaming_mode_follows_kanata(self):
+        role = REPO / "roles/windows_keyboard"
+        kanata = render(role / "templates/kanata.kbd.j2", role / "defaults/main.yml")
+        self.assertRegex(kanata, r"game-on .*\bf22\b.*layer-switch game")
+        self.assertRegex(kanata, r"game-off .*\bf21\b.*layer-switch base")
+        self.assertEqual(self.bindings["ctrl+alt+shift+f22"], ["wm-enable-binding-mode --name game"])
+        game = next(m for m in self.config["binding_modes"] if m["name"] == "game")
+        off = {b: e["commands"] for e in game["keybindings"] for b in e["bindings"]}
+        for binding in ("ctrl+alt+shift+f21", self.hyper("f5")):
+            self.assertIn("wm-disable-binding-mode --name game", off[binding])
 
     def test_workspaces(self):
         self.assertEqual([w["name"] for w in self.config["workspaces"]], KEYMAP["workspaces"])
