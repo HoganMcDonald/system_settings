@@ -126,9 +126,9 @@ workspace 1, Caps+N opens a terminal (WezTerm on Windows, Ghostty on the Mac).
 ### Window manager and bar
 
 - **GlazeWM**: the same workspaces 1–4, the same binding modes (move / resize / join / workspace)
-  and the same layout commands. Window rules always float or ignore Steam, the Epic launcher,
-  Discord, the Minecraft launcher, G-Helper, the NVIDIA App and all game executables
-  (`FortniteClient-Win64-Shipping.exe`, `RocketLeague.exe`, `javaw.exe`,
+  and the same layout commands. Everything tiles, launchers included, except G-Helper and
+  Steam's secondary windows (floating) and the game executables (ignored:
+  `FortniteClient-Win64-Shipping.exe`, `RocketLeague.exe`, `javaw.exe`,
   `Minecraft.Windows.exe`).
 - **Zebar**: shows workspaces and the current binding mode, like `sketchybar/bar/components/workspaces.lua` and
   `mode_indicator.lua`.

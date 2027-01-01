@@ -20,15 +20,8 @@ glazewm_ignore_processes:
 glazewm_ignore_classes:
   - UnrealWindow
 
-# Launchers and tools float (like Discord on the Mac).
+# Everything else tiles, except pop-up style windows. GlazeWM itself also floats
+# windows that can't be resized and Windows' own dialogs.
 glazewm_float_processes:
-  - steam
-  - steamwebhelper
-  - EpicGamesLauncher
-  - MinecraftLauncher
-  - Discord
   - GHelper
   - ghelper # winget's build is named in lowercase
-  - NVIDIA app
-  - HWiNFO64
-  - 7zFM

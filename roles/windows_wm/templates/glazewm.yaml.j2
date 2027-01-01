@@ -68,12 +68,16 @@ window_rules:
       - window_class: { equals: '{{ class }}' }
 {% endfor %}
 
-  # Launchers and tools: floating.
+  # Pop-up style windows: floating.
   - commands: ['set-floating --centered']
     match:
 {% for process in glazewm_float_processes %}
       - window_process: { equals: '{{ process }}' }
 {% endfor %}
+      # Steam's main window tiles; Friends, chats and settings float. The title
+      # can be empty at first, and that must not count as a secondary window.
+      - window_process: { equals: 'steamwebhelper' }
+        window_title: { not_regex: '^(Steam)?$' }
 
 binding_modes:
   - name: 'move'
