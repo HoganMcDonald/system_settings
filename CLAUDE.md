@@ -90,7 +90,7 @@ It also provisions a Windows gaming laptop: the dev roles run in WSL2 (Ubuntu), 
 - Timed follow-ups ("check CI in 30m") use V2's built-in automations (`automation_create` with an `at` trigger aimed at the session); the old `schedule` plugin was retired
 - `opencode-mem` (third-party, pinned to the V2-only `opencode-mem@3` in `plugins`) gives Scampi local persistent memory: auto-captures idle sessions through Haiku, injects up to 3 memories plus a user profile, and exposes a `memory` tool (denied for `explore`/`general`; lookup subagents deny `*`). 3.x removed `recall: "recent"`, so every prompt is embedded; `embeddingIdleTimeoutMs: 0` keeps the embedding model loaded because model reloads used to stall a turn ~30s. Config is `opencode/opencode-mem.jsonc` (symlinked to `~/.config/opencode/`); data lives in `~/.opencode-mem/` (never in git) and a web UI runs on `127.0.0.1:4747`
 - Tests: `bun test roles/agents/tests`
-- `detritus` MCP server (local, from the nnvim `vim.pack` checkout of `HoganMcDonald/detritus.nvim` at `~/.local/share/nnvim/site/pack/core/opt/detritus.nvim/bin/detritus-mcp.lua` via `nvim --headless --clean -l`) is registered for OpenCode in `opencode/opencode.json` and for Claude Code by a `claude mcp add --scope user` task in `tasks/main.yml` (`~/.claude.json` is outside the symlinked `~/.claude`); the Claude task is skipped until nnvim has started once and installed the plugin
+- `detritus` MCP server (local, from the nnvim `vim.pack` checkout of `HoganMcDonald/detritus.nvim` at `~/.local/share/nnvim/site/pack/core/opt/detritus.nvim/bin/detritus-mcp.lua` via `nvim --headless --clean -l`) is registered for OpenCode in `opencode/opencode.json` and for Claude Code by a `claude mcp add --scope user` task in `tasks/main.yml` (`~/.claude.json` is outside the symlinked `~/.claude`); the Claude task needs the plugin on disk, which is why `agents` runs after `neovim` in `dotfiles.yml`
 
 ### apps
 - Installs general GUI applications via Homebrew casks
@@ -142,6 +142,7 @@ It also provisions a Windows gaming laptop: the dev roles run in WSL2 (Ubuntu), 
 ### neovim
 - Neovim installed via devbox global; `nnvim` launcher uses `NVIM_APPNAME=nnvim` with config from `roles/neovim/files-nnvim/`
 - `detritus.nvim` (`HoganMcDonald/detritus.nvim` from GitHub) is loaded lazily via `pack.github` in `files-nnvim/lua/editor/detritus.lua`: a persistent plan panel in the right edgy bar (`<leader>pp` toggle, `pb` branch, `pc` clear, `pr` refresh) fed by its MCP server; opening it closes the CodeCompanion and neotest panels and vice versa
+- The role installs everything headlessly: `Lazy! restore` for `nvim`, and `lib/install.lua` for `nnvim` (plugins, Mason packages, parsers; fails if any are missing). It runs after the language roles because some servers build with cargo/npm. Parser and Mason lists are in `lib/parsers.lua` and `lib/mason_tools.lua` (`lib/`, because every file in `coding/` is loaded as a plugin spec)
 - Requires the `tree-sitter` CLI (installed via devbox global) for nvim-treesitter main branch parser builds
 
 ### pgcli
@@ -169,7 +170,7 @@ It also provisions a Windows gaming laptop: the dev roles run in WSL2 (Ubuntu), 
 - **Key Features**: Fluent method chaining, automatic SbarLua integration, modular design for easy component addition/removal
 
 ### tmux
-- 
+- The role installs the tpm plugins through a private tmux server; `plugins.conf` sets `TMUX_PLUGIN_MANAGER_PATH` before the background installer, which quits without it
 
 ### zellij
 - Modern terminal workspace manager written in Rust
@@ -178,6 +179,7 @@ It also provisions a Windows gaming laptop: the dev roles run in WSL2 (Ubuntu), 
 - Default keybindings: Ctrl+g+n (new tab), Ctrl+g+d/v (split panes), Ctrl+g+hjkl (navigation)
 
 ### windows_* (run from WSL; `platform_wsl` play)
+- `dotfiles status`/`apply` track changes in `windows/` under `windows_base`. `bin/bootstrap` runs the elevated setup for the `all`, `windows` and `windows_base` tags and records `windows_base` in the lockfile only if it succeeds
 - `windows_base` (dependency of the others): finds the Windows profile via `powershell.exe` + `wslpath` (cached as the `windows_paths` fact; pass it with `-e` to test on plain Linux), copies `windows/` (scripts, `packages.psd1`) to `%LOCALAPPDATA%\dotfiles`, installs `win32yank.exe` for the clipboard shims
 - Windows apps can't follow WSL symlinks, so everything on the Windows side is a copy/template; rerun `bin/bootstrap windows` after edits
 - `windows_keyboard`: kanata config (`kanata.kbd.j2`). Caps tap = Esc, hold = Ctrl+Alt+Shift (Hyper; Windows reserves Win+Ctrl+Alt+Shift for the Office key). `game` layer: Hyper+\\ on, Ctrl+\\ off (either Ctrl, in case the laptop has no Right Ctrl); Caps is a plain Esc, Win key off. Hyper+F5 live-reloads kanata (and GlazeWM). Use the plain hook-based kanata build, never the Interception driver build (anti-cheat)
