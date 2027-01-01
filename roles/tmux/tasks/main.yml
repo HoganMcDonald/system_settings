@@ -73,6 +73,23 @@
     state: link
     force: yes
 
+# A private tmux server keeps this away from any running session; -f /dev/null
+# stops it from restoring saved sessions. tpm reads the plugin list from the
+# config files itself.
+- name: Tmux - Install plugins
+  shell: |
+    eval "$(devbox global shellenv --recompute)"
+    unset TMUX
+    export TMUX_TMPDIR="$(mktemp -d)"
+    trap 'tmux kill-server; rm -rf "$TMUX_TMPDIR"' EXIT
+    tmux -f /dev/null new-session -d
+    tmux set-environment -g TMUX_PLUGIN_MANAGER_PATH "$HOME/.tmux/plugins/"
+    "$HOME/.tmux/plugins/tpm/bin/install_plugins"
+  args:
+    executable: /bin/bash
+  register: tmux_plugins
+  changed_when: "'download success' in tmux_plugins.stdout"
+
 # tmuxinator config
 - name: Tmuxinator - Check if config exists
   stat: path="{{ config }}/tmuxinator"
