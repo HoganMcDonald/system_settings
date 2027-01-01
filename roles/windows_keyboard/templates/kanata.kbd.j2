@@ -12,6 +12,8 @@
 ;;   In gaming mode Caps Lock sends {{ kanata_game_caps }} straight away (no tap/hold
 ;;   delay), Hyper is gone (so no window-manager shortcut can fire mid-game)
 ;;   and the Windows key is disabled.
+;;   Turning it on also puts G-Helper in Turbo, and off in Balanced, through its
+;;   shortcuts Ctrl+Alt+Shift+F18 and F17 (ignored if G-Helper isn't running).
 ;;
 ;; Hyper + {{ kanata_performance_key }} toggles the G-Helper window (performance modes, power limits,
 ;; fans) by sending its own shortcut, Ctrl+Shift+F12. Hyper + o needs nothing here:
@@ -39,9 +41,10 @@
   ;; Holding Caps holds Ctrl+Alt+Shift and the `hyper` layer (for Hyper + \).
   hyper (multi lctl lalt lsft (layer-while-held hyper))
   caps  (tap-hold-press $tap-timeout $hold-timeout esc @hyper)
-  game-on  (layer-switch game)
+  ;; Hyper already holds Ctrl+Alt+Shift here; below, only Ctrl is held.
+  game-on  (multi f18 (layer-switch game))
   performance (unmod (lalt) f12)
-  game-off (fork \ (layer-switch base) (lctl rctl))
+  game-off (fork \ (multi A-S-f17 (layer-switch base)) (lctl rctl))
 )
 
 (deflayer base
