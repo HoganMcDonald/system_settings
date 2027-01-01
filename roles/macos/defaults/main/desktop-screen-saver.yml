@@ -1,3 +1,3 @@
-DesktopScreenSaver_BackGroundImage: "{{ role_path }}/files/wallpaper.jpg"           # Background image
+DesktopScreenSaver_BackGroundImage: "{{ wallpaper }}"           # Background image (group_vars/all/wallpaper.yml)
 DesktopScreenSaver_askForPassword: yes           # Require password after sleep or screen saver begins
 DesktopScreenSaver_askForPasswordDelay: 0        # Require password immediately

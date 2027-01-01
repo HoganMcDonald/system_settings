@@ -1,0 +1,5 @@
+# Desktop wallpaper for every machine (macOS role and windows_desktop).
+# Caspar David Friedrich, "Two Men Contemplating the Moon" (ca. 1825-30),
+# The Met 2000.51, public domain (Met Open Access), cropped to 16:9 at 2560x1440.
+# The repo is public: only add images that are public domain or CC0.
+wallpaper: "{{ playbook_dir }}/wallpapers/two-men-contemplating-the-moon.jpg"

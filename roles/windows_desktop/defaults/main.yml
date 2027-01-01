@@ -1,7 +1,6 @@
 # Desktop wallpaper for the Windows laptop. The image is copied into
 # %LOCALAPPDATA%\dotfiles\wallpapers (Windows can't read files inside WSL).
-# Default: Caspar David Friedrich, "Two Men Contemplating the Moon"
-# (ca. 1825-30), The Met, object 438417, public domain (Open Access, CC0).
-windows_wallpaper_src: "{{ role_path }}/files/wallpaper.jpg"
+# Defaults to the shared wallpaper in group_vars/all/wallpaper.yml (also used on macOS).
+windows_wallpaper_src: "{{ wallpaper }}"
 # Fill, Fit, Stretch, Center, Tile or Span.
 windows_wallpaper_style: Fill
