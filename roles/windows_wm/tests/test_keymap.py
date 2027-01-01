@@ -123,6 +123,13 @@ class GlazeWMMatchesKeymap(unittest.TestCase):
 
 
 class KanataConfig(unittest.TestCase):
+    def test_g_helper_keys_are_free(self):
+        defaults = yaml.safe_load((REPO / "roles/windows_keyboard/defaults/main.yml").read_text())
+        used = {key for key, _, _ in expected_actions()}
+        # "o" is G-Helper's own overlay shortcut (Ctrl+Alt+Shift+O).
+        for key in (defaults["kanata_performance_key"], "o"):
+            self.assertNotIn(key, used)
+
     def test_config_is_valid(self):
         kanata = os.environ.get("KANATA") or shutil.which("kanata")
         if not kanata:

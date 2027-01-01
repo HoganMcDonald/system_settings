@@ -28,6 +28,7 @@ glazewm_float_processes:
   - MinecraftLauncher
   - Discord
   - GHelper
+  - ghelper # winget's build is named in lowercase
   - NVIDIA app
   - HWiNFO64
   - 7zFM

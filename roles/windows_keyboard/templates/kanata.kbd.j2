@@ -13,6 +13,10 @@
 ;;   delay), Hyper is gone (so no window-manager shortcut can fire mid-game)
 ;;   and the Windows key is disabled.
 ;;
+;; Hyper + {{ kanata_performance_key }} toggles the G-Helper window (performance modes, power limits,
+;; fans) by sending its own shortcut, Ctrl+Shift+F12. Hyper + o needs nothing here:
+;; Ctrl+Alt+Shift+o is G-Helper's default shortcut for its stats overlay.
+;;
 ;; Hyper + F5 reloads this file (and GlazeWM's config, which binds the same keys).
 ;;
 ;; Emergency exit (kanata built-in): hold Left Ctrl + Space + Escape.
@@ -23,7 +27,7 @@
 )
 
 (defsrc
-  caps \ lmet f5
+  caps \ lmet f5 {{ kanata_performance_key }}
 )
 
 (defvar
@@ -36,17 +40,18 @@
   hyper (multi lctl lalt lsft (layer-while-held hyper))
   caps  (tap-hold-press $tap-timeout $hold-timeout esc @hyper)
   game-on  (layer-switch game)
+  performance (unmod (lalt) f12)
   game-off (fork \ (layer-switch base) (lctl rctl))
 )
 
 (deflayer base
-  @caps \ lmet f5
+  @caps \ lmet f5 {{ kanata_performance_key }}
 )
 
 (deflayer hyper
-  _ @game-on _ (multi lrld f5)
+  _ @game-on _ (multi lrld f5) @performance
 )
 
 (deflayer game
-  {{ kanata_game_caps }} @game-off XX f5
+  {{ kanata_game_caps }} @game-off XX f5 {{ kanata_performance_key }}
 )
